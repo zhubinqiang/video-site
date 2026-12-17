@@ -2,5 +2,4 @@
 __pycache__/
 *.py[cod]
 .DS_Store
-videos/*.mp4
-videos/*.MP4
+videos/
