@@ -2,8 +2,21 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>本地视频点播 V0.1</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1115" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="私人影院" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171a21'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%233b82f6' stroke-width='3'/%3E%3Cpolygon points='25,19 48,32 25,45' fill='%233b82f6'/%3E%3C/svg%3E"
+  />
+  <link
+    rel="apple-touch-icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171a21'/%3E%3Cpolygon points='25,19 48,32 25,45' fill='%233b82f6'/%3E%3C/svg%3E"
+  />
+  <title>私人影院</title>
   <style>
     :root {
       --bg: #0f1115;
@@ -14,6 +27,7 @@
       --muted: #8e98aa;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
     }
 
     * {
@@ -30,17 +44,34 @@
       overflow: hidden;
     }
 
+    .icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 左侧边栏 */
     .sidebar {
-      width: 300px;
-      min-width: 240px;
+      width: 310px;
+      min-width: 250px;
       background: var(--panel);
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
+      transition: width 0.2s ease, opacity 0.2s ease;
+    }
+
+    body.theater-mode .sidebar {
+      display: none;
     }
 
     .sidebar-header {
-      padding: 16px;
+      padding: 14px 16px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -48,41 +79,118 @@
       gap: 8px;
     }
 
-    .sidebar-header h1 {
+    .sidebar-title {
       margin: 0;
       font-size: 16px;
       font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sidebar-title .icon {
+      color: var(--accent);
     }
 
     .refresh-btn {
       background: transparent;
       color: var(--muted);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 4px 10px;
+      border-radius: 7px;
+      padding: 5px 10px;
       font-size: 12px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
     .refresh-btn:hover {
       color: var(--text);
       background: var(--panel-hover);
+      border-color: #3b4458;
     }
 
+    /* 搜索框 */
+    .search-box {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input-wrap .icon {
+      position: absolute;
+      left: 10px;
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px 7px 32px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* 视频列表与细长暗色滚动条 */
     .video-list {
       flex: 1;
       overflow-y: auto;
       padding: 8px;
       margin: 0;
       list-style: none;
+      scrollbar-width: thin;
+      scrollbar-color: #2f3646 transparent;
+    }
+
+    .video-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .video-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .video-list::-webkit-scrollbar-thumb {
+      background: #2f3646;
+      border-radius: 999px;
+    }
+
+    .video-list::-webkit-scrollbar-thumb:hover {
+      background: #434d63;
     }
 
     .video-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 9px;
+      border: 1px solid transparent;
       cursor: pointer;
       margin-bottom: 4px;
-      transition: background 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
 
     .video-item:hover {
@@ -90,14 +198,29 @@
     }
 
     .video-item.active {
-      background: rgba(59, 130, 246, 0.18);
-      border: 1px solid rgba(59, 130, 246, 0.45);
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+
+    .video-item-icon {
+      margin-top: 2px;
+      color: var(--muted);
+    }
+
+    .video-item.active .video-item-icon {
+      color: var(--accent);
+    }
+
+    .video-item-body {
+      flex: 1;
+      min-width: 0;
     }
 
     .video-title {
       font-size: 14px;
       font-weight: 500;
       word-break: break-word;
+      line-height: 1.4;
     }
 
     .video-meta {
@@ -106,50 +229,148 @@
       margin-top: 4px;
     }
 
+    .video-progress {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 11px;
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.12);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
     .empty-tip {
-      padding: 20px 14px;
+      padding: 22px 14px;
       color: var(--muted);
       font-size: 13px;
       line-height: 1.6;
+      text-align: center;
     }
 
+    /* 右侧主播放区 */
     .main {
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 20px 24px;
-      gap: 16px;
+      padding: 18px 24px;
+      gap: 14px;
       overflow-y: auto;
+      min-width: 0;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 32px;
     }
 
     .now-playing {
       font-size: 16px;
       font-weight: 600;
       color: var(--text);
-      min-height: 24px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .theater-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .theater-btn:hover {
+      color: var(--text);
+      background: var(--panel-hover);
+      border-color: #3b4458;
     }
 
     .player-wrap {
       position: relative;
       background: #000;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       aspect-ratio: 16 / 9;
-      max-height: 72vh;
+      max-height: 74vh;
       width: 100%;
       -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
     }
 
+    body.theater-mode .player-wrap {
+      max-height: 78vh;
+    }
+
     .player-wrap video {
+      width: 100%;
+      height: 100%;
+      outline: none;
+      background: #000;
       -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
+    }
+
+    /* 未选视频时的占位提示 */
+    .player-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      text-align: center;
+      pointer-events: none;
+      background: radial-gradient(circle at center, rgba(59, 130, 246, 0.08), transparent 65%);
+      z-index: 5;
+    }
+
+    .player-placeholder.hidden {
+      display: none;
+    }
+
+    .placeholder-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(232, 236, 243, 0.55);
+    }
+
+    .placeholder-icon svg {
+      width: 28px;
+      height: 28px;
+      margin-left: 3px;
+      fill: currentColor;
+    }
+
+    .placeholder-hint {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 420px;
     }
 
     .boost-badge {
@@ -157,7 +378,7 @@
       top: 14px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 17, 21, 0.82);
+      background: rgba(15, 17, 21, 0.85);
       color: #fff;
       border: 1px solid rgba(59, 130, 246, 0.65);
       padding: 6px 14px;
@@ -174,13 +395,7 @@
       opacity: 1;
     }
 
-    video {
-      width: 100%;
-      height: 100%;
-      outline: none;
-      background: #000;
-    }
-
+    /* 底部控制栏 */
     .controls-bar {
       display: flex;
       flex-wrap: wrap;
@@ -190,7 +405,7 @@
       padding: 12px 16px;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
     }
 
     .control-group {
@@ -198,6 +413,48 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
+    }
+
+    .btn {
+      background: var(--panel-hover);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #2a3140;
+      border-color: #3b4458;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      min-width: 92px;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn.speed.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
     }
 
     .speed-picker {
@@ -227,57 +484,6 @@
     }
 
     @media (max-width: 768px) {
-      .speed-menu {
-        left: 0;
-        right: auto;
-      }
-    }
-
-    .btn {
-      background: var(--panel-hover);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 14px;
-      cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    .btn:hover:not(:disabled) {
-      background: #2a3140;
-      border-color: #3b4458;
-    }
-
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      min-width: 88px;
-    }
-
-    .btn.primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    .btn.speed.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .speed-label {
-      font-size: 13px;
-      color: var(--muted);
-      margin-right: 4px;
-    }
-
-    @media (max-width: 768px) {
       body {
         flex-direction: column;
         height: auto;
@@ -286,9 +492,18 @@
 
       .sidebar {
         width: 100%;
-        max-height: 240px;
+        max-height: 280px;
         border-right: none;
         border-bottom: 1px solid var(--border);
+      }
+
+      .main {
+        padding: 14px;
+      }
+
+      .speed-menu {
+        left: 0;
+        right: auto;
       }
     }
   </style>
@@ -296,30 +511,105 @@
 <body>
   <aside class="sidebar">
     <div class="sidebar-header">
-      <h1>视频列表</h1>
-      <button id="refreshBtn" class="refresh-btn" type="button">刷新</button>
+      <h1 class="sidebar-title">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="2" />
+          <polygon points="10,9 15,12 10,15" fill="currentColor" stroke="none" />
+        </svg>
+        私人影院
+      </h1>
+      <button id="refreshBtn" class="refresh-btn" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10" />
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+        </svg>
+        <span>刷新</span>
+      </button>
     </div>
+
+    <div class="search-box">
+      <div class="search-input-wrap">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input id="searchInput" class="search-input" type="search" placeholder="搜索视频名称..." autocomplete="off" />
+      </div>
+    </div>
+
     <ul id="videoList" class="video-list"></ul>
   </aside>
 
   <main class="main">
-    <div id="nowPlaying" class="now-playing">请选择左侧视频开始播放</div>
+    <div class="top-bar">
+      <div id="nowPlaying" class="now-playing">请选择左侧视频开始播放</div>
+      <button id="theaterBtn" class="theater-btn" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <line x1="9" y1="4" x2="9" y2="20" />
+        </svg>
+        <span id="theaterBtnText">收起列表</span>
+      </button>
+    </div>
 
     <div id="playerWrap" class="player-wrap">
+      <div id="playerPlaceholder" class="player-placeholder">
+        <div class="placeholder-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <polygon points="7,4 20,12 7,20" />
+          </svg>
+        </div>
+        <div class="placeholder-hint">
+          点击左侧视频开始播放 · 支持空格暂停 / ←→快进退 / F全屏
+        </div>
+      </div>
+
       <div id="boostBadge" class="boost-badge">2x 倍速中</div>
       <video id="player" controls preload="metadata" playsinline></video>
     </div>
 
     <div class="controls-bar">
       <div class="control-group">
-        <button id="rewindBtn" class="btn" type="button" disabled>后退 5 秒</button>
-        <button id="playPauseBtn" class="btn primary" type="button" disabled>播放</button>
-        <button id="forwardBtn" class="btn" type="button" disabled>前进 5 秒</button>
-        <button id="pipBtn" class="btn" type="button" disabled>画中画</button>
+        <button id="rewindBtn" class="btn" type="button" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polyline points="11 17 6 12 11 7" />
+            <polyline points="18 17 13 12 18 7" />
+          </svg>
+          <span>后退 5 秒</span>
+        </button>
+
+        <button id="playPauseBtn" class="btn primary" type="button" disabled>
+          <svg id="playPauseIcon" class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none" />
+          </svg>
+          <span id="playPauseText">播放</span>
+        </button>
+
+        <button id="forwardBtn" class="btn" type="button" disabled>
+          <span>前进 5 秒</span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polyline points="13 17 18 12 13 7" />
+            <polyline points="6 17 11 12 6 7" />
+          </svg>
+        </button>
+
+        <button id="pipBtn" class="btn" type="button" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span id="pipBtnText">画中画</span>
+        </button>
       </div>
 
       <div id="speedPicker" class="speed-picker">
-        <button id="speedToggleBtn" class="btn" type="button">倍速 1.0x</button>
+        <button id="speedToggleBtn" class="btn" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 14l4-4" />
+            <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+          </svg>
+          <span id="speedToggleText">倍速 1.0x</span>
+        </button>
         <div id="speedMenu" class="speed-menu">
           <button class="btn speed" type="button" data-rate="0.5">0.5x</button>
           <button class="btn speed" type="button" data-rate="0.75">0.75x</button>
@@ -334,24 +624,32 @@
   </main>
 
   <script>
-    // 1. 获取页面上的各个交互元素（列表、播放器、按钮等）
+    // 1. 获取页面上的各个交互元素
     const videoListEl = document.getElementById("videoList");
     const refreshBtn = document.getElementById("refreshBtn");
+    const searchInput = document.getElementById("searchInput");
+    const theaterBtn = document.getElementById("theaterBtn");
+    const theaterBtnText = document.getElementById("theaterBtnText");
     const playerWrap = document.getElementById("playerWrap");
+    const playerPlaceholder = document.getElementById("playerPlaceholder");
     const boostBadge = document.getElementById("boostBadge");
     const player = document.getElementById("player");
     const nowPlayingEl = document.getElementById("nowPlaying");
     const rewindBtn = document.getElementById("rewindBtn");
     const playPauseBtn = document.getElementById("playPauseBtn");
+    const playPauseIcon = document.getElementById("playPauseIcon");
+    const playPauseText = document.getElementById("playPauseText");
     const forwardBtn = document.getElementById("forwardBtn");
     const pipBtn = document.getElementById("pipBtn");
+    const pipBtnText = document.getElementById("pipBtnText");
     const speedPicker = document.getElementById("speedPicker");
     const speedToggleBtn = document.getElementById("speedToggleBtn");
+    const speedToggleText = document.getElementById("speedToggleText");
     const speedButtons = Array.from(document.querySelectorAll(".btn.speed"));
 
-    let videoListData = [];     // 保存后端返回的完整视频列表（用于自动连播下一集）
+    let videoListData = [];     // 保存后端返回的完整视频列表（用于搜索过滤与自动连播）
     let currentFilename = null; // 记录当前正在播放的视频文件名
-    let currentRate = 1;        // 记录当前选中的倍速（默认 1x）
+    let currentRate = 1;        // 记录当前选中的倍速（默认 1.0x）
     let lastSaveTs = 0;         // 节流时间戳：避免每秒多次写入 localStorage
 
     const PROGRESS_PREFIX = "video_progress:";
@@ -371,6 +669,17 @@
       return `${value.toFixed(1)} ${units[idx]}`;
     }
 
+    // 把秒数格式化为 MM:SS（超过 1 小时则显示 H:MM:SS）
+    function formatDuration(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds));
+      const hours = Math.floor(sec / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      const secs = sec % 60;
+      const mm = String(mins).padStart(2, "0");
+      const ss = String(secs).padStart(2, "0");
+      return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+    }
+
     // 读取某个视频上次保存的播放秒数（断点续播）
     function getSavedProgress(filename) {
       if (!filename) return 0;
@@ -383,19 +692,50 @@
       }
     }
 
-    // 保存当前视频的播放秒数到浏览器 localStorage
+    // 更新左侧列表里对应视频的「上次看到 MM:SS」徽标
+    function updateItemProgressBadge(filename, seconds) {
+      const items = videoListEl.querySelectorAll(".video-item");
+      items.forEach((item) => {
+        if (item.dataset.filename !== filename) return;
+        const body = item.querySelector(".video-item-body");
+        if (!body) return;
+
+        let badge = body.querySelector(".video-progress");
+        const sec = Math.floor(seconds);
+        if (sec > 0) {
+          if (!badge) {
+            badge = document.createElement("div");
+            badge.className = "video-progress";
+            body.appendChild(badge);
+          }
+          badge.textContent = `上次看到 ${formatDuration(sec)}`;
+        } else if (badge) {
+          badge.remove();
+        }
+      });
+    }
+
+    // 保存当前视频的播放秒数到浏览器 localStorage，并同步更新左侧列表显示
     function saveProgress(filename, seconds) {
       if (!filename || !Number.isFinite(seconds)) return;
+      const sec = Math.floor(seconds);
       try {
-        localStorage.setItem(`${PROGRESS_PREFIX}${filename}`, String(Math.floor(seconds)));
+        localStorage.setItem(`${PROGRESS_PREFIX}${filename}`, String(sec));
       } catch {
         // 忽略隐私模式等导致的存储失败
       }
+      updateItemProgressBadge(filename, sec);
     }
 
-    // 根据播放器当前的暂停/播放状态，同步修改按钮文字
+    // 根据播放器当前的暂停/播放状态，同步修改按钮图标与文字
     function updatePlayPauseLabel() {
-      playPauseBtn.textContent = player.paused ? "播放" : "暂停";
+      if (player.paused) {
+        playPauseText.textContent = "播放";
+        playPauseIcon.innerHTML = `<polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none" />`;
+      } else {
+        playPauseText.textContent = "暂停";
+        playPauseIcon.innerHTML = `<rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none" /><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none" />`;
+      }
     }
 
     // 没选视频时禁用控制按钮，选中后再启用
@@ -418,25 +758,25 @@
           activeLabel = btn.textContent.trim();
         }
       });
-      speedToggleBtn.textContent = `倍速 ${activeLabel}`;
+      speedToggleText.textContent = `倍速 ${activeLabel}`;
     }
 
     // 2. 核心动作：点击左侧列表中的某个视频时触发
     function selectVideo(video) {
-      // 切换前先保存上一个视频的进度
       if (currentFilename && player.currentTime > 0) {
         saveProgress(currentFilename, player.currentTime);
       }
 
       currentFilename = video.filename;
       nowPlayingEl.textContent = `正在播放: ${video.name}`;
+      document.title = `正在播放 - ${video.name}`;
+      playerPlaceholder.classList.add("hidden");
 
       // 把视频接口地址赋给 <video> 的 src，浏览器会自动向后端发 Range 请求拉取视频流
       player.src = `/api/videos/${encodeURIComponent(video.filename)}`;
-      player.playbackRate = currentRate; // 保持用户之前选好的倍速
+      player.playbackRate = currentRate;
       setControlsEnabled(true);
 
-      // 调用浏览器原生的 play() 开始播放
       player.play().catch(() => {
         // 如果浏览器拦截了自动播放，忽略报错，等用户手动点播放即可
       });
@@ -451,54 +791,93 @@
       });
     }
 
-    // 3. 页面加载或点击“刷新”时，向后端 /api/videos 请求视频列表并渲染到左侧
+    // 渲染视频列表（支持搜索关键字过滤）
+    function renderVideoList(keyword = "") {
+      const q = keyword.trim().toLowerCase();
+      const filtered = q
+        ? videoListData.filter(
+            (v) => v.name.toLowerCase().includes(q) || v.filename.toLowerCase().includes(q)
+          )
+        : videoListData;
+
+      videoListEl.innerHTML = "";
+
+      if (videoListData.length === 0) {
+        videoListEl.innerHTML = `
+          <li class="empty-tip">
+            暂无 .mp4 视频。<br />
+            请将测试视频放入项目下的 <code>videos/</code> 文件夹，然后点击「刷新」。
+          </li>
+        `;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        videoListEl.innerHTML = `<li class="empty-tip">没有找到匹配「${keyword.trim()}」的视频</li>`;
+        return;
+      }
+
+      filtered.forEach((video) => {
+        const li = document.createElement("li");
+        li.className = "video-item";
+        li.dataset.filename = video.filename;
+
+        // 线性 SVG 播放图标
+        const iconWrap = document.createElement("span");
+        iconWrap.className = "video-item-icon";
+        iconWrap.innerHTML = `
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none" />
+          </svg>
+        `;
+
+        const body = document.createElement("div");
+        body.className = "video-item-body";
+
+        const title = document.createElement("div");
+        title.className = "video-title";
+        title.textContent = video.name;
+
+        const meta = document.createElement("div");
+        meta.className = "video-meta";
+        meta.textContent = `${video.filename} · ${formatSize(video.size)}`;
+
+        body.appendChild(title);
+        body.appendChild(meta);
+
+        // 若有历史播放进度，显示「上次看到 MM:SS」
+        const saved = getSavedProgress(video.filename);
+        if (saved > 0) {
+          const progressEl = document.createElement("div");
+          progressEl.className = "video-progress";
+          progressEl.textContent = `上次看到 ${formatDuration(saved)}`;
+          body.appendChild(progressEl);
+        }
+
+        li.appendChild(iconWrap);
+        li.appendChild(body);
+        li.addEventListener("click", () => selectVideo(video));
+        videoListEl.appendChild(li);
+      });
+
+      renderActiveItem();
+    }
+
+    // 3. 页面加载或点击“刷新”时，向后端 /api/videos 请求视频列表
     async function loadVideos() {
       try {
         const res = await fetch("/api/videos");
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        const videos = data.videos || [];
-        videoListData = videos;
-
-        videoListEl.innerHTML = "";
-        if (videos.length === 0) {
-          videoListEl.innerHTML = `
-            <li class="empty-tip">
-              暂无 .mp4 视频。<br />
-              请将测试视频放入项目下的 <code>videos/</code> 文件夹，然后点击「刷新」。
-            </li>
-          `;
-          return;
-        }
-
-        // 遍历后端返回的每个视频，生成可点击的列表项
-        videos.forEach((video) => {
-          const li = document.createElement("li");
-          li.className = "video-item";
-          li.dataset.filename = video.filename;
-
-          const title = document.createElement("div");
-          title.className = "video-title";
-          title.textContent = video.name;
-
-          const meta = document.createElement("div");
-          meta.className = "video-meta";
-          meta.textContent = `${video.filename} · ${formatSize(video.size)}`;
-
-          li.appendChild(title);
-          li.appendChild(meta);
-          // 绑定点击事件：点击后调用 selectVideo(video) 开始播放
-          li.addEventListener("click", () => selectVideo(video));
-          videoListEl.appendChild(li);
-        });
-
-        renderActiveItem();
+        videoListData = data.videos || [];
+        renderVideoList(searchInput.value);
       } catch (err) {
         videoListEl.innerHTML = `<li class="empty-tip">加载视频列表失败: ${err.message}</li>`;
       }
     }
 
-    // 4. 绑定底部控制按钮事件：后退 5 秒 / 前进 5 秒 / 播放暂停 / 画中画 / 倍速
+    // 4. 控制栏按钮与剧场模式
     function togglePlayPause() {
       if (!player.src) return;
       if (player.paused) {
@@ -518,6 +897,17 @@
     forwardBtn.addEventListener("click", () => seekBy(5));
     playPauseBtn.addEventListener("click", togglePlayPause);
 
+    // 剧场模式：收起 / 展开左侧边栏
+    theaterBtn.addEventListener("click", () => {
+      const isTheater = document.body.classList.toggle("theater-mode");
+      theaterBtnText.textContent = isTheater ? "展开列表" : "收起列表";
+    });
+
+    // 搜索框实时过滤
+    searchInput.addEventListener("input", () => {
+      renderVideoList(searchInput.value);
+    });
+
     // 画中画（Picture-in-Picture）按钮逻辑
     pipBtn.addEventListener("click", async () => {
       if (!player.src || !document.pictureInPictureEnabled) return;
@@ -533,10 +923,10 @@
     });
 
     player.addEventListener("enterpictureinpicture", () => {
-      pipBtn.textContent = "退出画中画";
+      pipBtnText.textContent = "退出画中画";
     });
     player.addEventListener("leavepictureinpicture", () => {
-      pipBtn.textContent = "画中画";
+      pipBtnText.textContent = "画中画";
     });
 
     // 折叠/弹出倍速面板交互：点击主按钮切换展开，选完或点击空白处自动收起
@@ -665,7 +1055,6 @@
         isTempBoosted = false;
         player.playbackRate = currentRate;
         boostBadge.classList.remove("visible");
-        // 阻止松手后触发原生点击导致视频意外暂停
         if (e && e.cancelable) {
           e.preventDefault();
         }
