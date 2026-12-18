@@ -141,6 +141,15 @@
       aspect-ratio: 16 / 9;
       max-height: 72vh;
       width: 100%;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .player-wrap video {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     .boost-badge {
@@ -186,8 +195,42 @@
 
     .control-group {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
+    }
+
+    .speed-picker {
+      position: relative;
+      display: inline-block;
+    }
+
+    .speed-menu {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      right: 0;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      z-index: 20;
+    }
+
+    .speed-picker.open .speed-menu {
+      display: flex;
+    }
+
+    @media (max-width: 768px) {
+      .speed-menu {
+        left: 0;
+        right: auto;
+      }
     }
 
     .btn {
@@ -269,17 +312,23 @@
 
     <div class="controls-bar">
       <div class="control-group">
-        <button id="rewindBtn" class="btn" type="button" disabled>后退 10 秒</button>
+        <button id="rewindBtn" class="btn" type="button" disabled>后退 5 秒</button>
         <button id="playPauseBtn" class="btn primary" type="button" disabled>播放</button>
-        <button id="forwardBtn" class="btn" type="button" disabled>前进 10 秒</button>
+        <button id="forwardBtn" class="btn" type="button" disabled>前进 5 秒</button>
         <button id="pipBtn" class="btn" type="button" disabled>画中画</button>
       </div>
 
-      <div class="control-group">
-        <span class="speed-label">倍速:</span>
-        <button class="btn speed active" type="button" data-rate="1">1x</button>
-        <button class="btn speed" type="button" data-rate="2">2x</button>
-        <button class="btn speed" type="button" data-rate="3">3x</button>
+      <div id="speedPicker" class="speed-picker">
+        <button id="speedToggleBtn" class="btn" type="button">倍速 1.0x</button>
+        <div id="speedMenu" class="speed-menu">
+          <button class="btn speed" type="button" data-rate="0.5">0.5x</button>
+          <button class="btn speed" type="button" data-rate="0.75">0.75x</button>
+          <button class="btn speed active" type="button" data-rate="1">1.0x</button>
+          <button class="btn speed" type="button" data-rate="1.25">1.25x</button>
+          <button class="btn speed" type="button" data-rate="1.5">1.5x</button>
+          <button class="btn speed" type="button" data-rate="2">2.0x</button>
+          <button class="btn speed" type="button" data-rate="3">3.0x</button>
+        </div>
       </div>
     </div>
   </main>
@@ -296,6 +345,8 @@
     const playPauseBtn = document.getElementById("playPauseBtn");
     const forwardBtn = document.getElementById("forwardBtn");
     const pipBtn = document.getElementById("pipBtn");
+    const speedPicker = document.getElementById("speedPicker");
+    const speedToggleBtn = document.getElementById("speedToggleBtn");
     const speedButtons = Array.from(document.querySelectorAll(".btn.speed"));
 
     let videoListData = [];     // 保存后端返回的完整视频列表（用于自动连播下一集）
@@ -355,13 +406,19 @@
       pipBtn.disabled = !enabled || !document.pictureInPictureEnabled;
     }
 
-    // 切换播放倍速，并高亮对应的倍速按钮
+    // 切换播放倍速，高亮对应档位并更新主按钮文字
     function applyPlaybackRate(rate) {
       currentRate = rate;
       player.playbackRate = rate;
+      let activeLabel = `${rate}x`;
       speedButtons.forEach((btn) => {
-        btn.classList.toggle("active", Number(btn.dataset.rate) === rate);
+        const isActive = Number(btn.dataset.rate) === rate;
+        btn.classList.toggle("active", isActive);
+        if (isActive) {
+          activeLabel = btn.textContent.trim();
+        }
       });
+      speedToggleBtn.textContent = `倍速 ${activeLabel}`;
     }
 
     // 2. 核心动作：点击左侧列表中的某个视频时触发
@@ -441,7 +498,7 @@
       }
     }
 
-    // 4. 绑定底部控制按钮事件：后退 10 秒 / 前进 10 秒 / 播放暂停 / 画中画 / 倍速
+    // 4. 绑定底部控制按钮事件：后退 5 秒 / 前进 5 秒 / 播放暂停 / 画中画 / 倍速
     function togglePlayPause() {
       if (!player.src) return;
       if (player.paused) {
@@ -457,8 +514,8 @@
       player.currentTime = Math.min(duration, Math.max(0, player.currentTime + deltaSeconds));
     }
 
-    rewindBtn.addEventListener("click", () => seekBy(-10));
-    forwardBtn.addEventListener("click", () => seekBy(10));
+    rewindBtn.addEventListener("click", () => seekBy(-5));
+    forwardBtn.addEventListener("click", () => seekBy(5));
     playPauseBtn.addEventListener("click", togglePlayPause);
 
     // 画中画（Picture-in-Picture）按钮逻辑
@@ -482,10 +539,23 @@
       pipBtn.textContent = "画中画";
     });
 
+    // 折叠/弹出倍速面板交互：点击主按钮切换展开，选完或点击空白处自动收起
+    speedToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      speedPicker.classList.toggle("open");
+    });
+
     speedButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
         applyPlaybackRate(Number(btn.dataset.rate));
+        speedPicker.classList.remove("open");
       });
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!speedPicker.contains(e.target)) {
+        speedPicker.classList.remove("open");
+      }
     });
 
     // 5. 断点续播：加载完视频元数据后，恢复上次保存的进度并同步倍速
@@ -532,7 +602,7 @@
       }
     });
 
-    // 7. 键盘快捷键：空格暂停/播放、←/→ 快退/快进 10 秒、↑/↓ 调音量、F 全屏
+    // 7. 键盘快捷键：空格暂停/播放、←/→ 快退/快进 5 秒、↑/↓ 调音量、F 全屏（捕获阶段拦截，避免与 <video> 原生快捷键叠加）
     document.addEventListener("keydown", (e) => {
       const tag = e.target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || e.ctrlKey || e.metaKey || e.altKey) {
@@ -540,30 +610,32 @@
       }
       if (!player.src) return;
 
+      let handled = true;
       if (e.code === "Space") {
-        e.preventDefault();
         togglePlayPause();
       } else if (e.code === "ArrowLeft") {
-        e.preventDefault();
-        seekBy(-10);
+        seekBy(-5);
       } else if (e.code === "ArrowRight") {
-        e.preventDefault();
-        seekBy(10);
+        seekBy(5);
       } else if (e.code === "ArrowUp") {
-        e.preventDefault();
         player.volume = Math.min(1, Number((player.volume + 0.1).toFixed(2)));
       } else if (e.code === "ArrowDown") {
-        e.preventDefault();
         player.volume = Math.max(0, Number((player.volume - 0.1).toFixed(2)));
       } else if (e.key === "f" || e.key === "F") {
-        e.preventDefault();
         if (document.fullscreenElement) {
           document.exitFullscreen();
         } else {
           player.requestFullscreen?.();
         }
+      } else {
+        handled = false;
       }
-    });
+
+      if (handled) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, { capture: true });
 
     // 8. 手机端长按临时加速：按住屏幕 350ms 后变为 2x，松手恢复原倍速
     let longPressTimer = null;
@@ -599,6 +671,10 @@
         }
       }
     }
+
+    // 拦截视频区域的长按系统菜单（下载视频、画中画等），防止干扰长按临时倍速
+    playerWrap.addEventListener("contextmenu", (e) => e.preventDefault());
+    player.addEventListener("contextmenu", (e) => e.preventDefault());
 
     playerWrap.addEventListener("touchstart", startLongPress, { passive: true });
     playerWrap.addEventListener("touchmove", (e) => {
