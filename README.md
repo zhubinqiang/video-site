@@ -1,0 +1,109 @@
+# 本地 / 局域网视频点播网站（video-site）
+
+一个轻量、开箱即用的个人视频点播网页。把 `.mp4` 视频放进 `videos/` 文件夹，就能在电脑和手机浏览器里流畅观看。
+
+---
+
+## 核心功能
+
+- **自动扫描视频列表**：自动读取 `videos/` 目录下的所有 `.mp4` 文件，支持页面一键刷新。
+- **HTTP Range 分段传输**：后端支持 `206 Partial Content` 分块流式传输，大视频也能秒开，拖动进度条不卡死。
+- **断点续播**：利用浏览器 `localStorage` 自动记住每个视频上次看到第几秒，刷新或重开后接着播放。
+- **自动连播下一集**：当前视频播放完毕后，自动切换到列表中的下一个视频并开始播放。
+- **折叠式 7 档倍速**：平时收起为单个「倍速 1.0x」按钮，点击向上弹出 `0.5x`、`0.75x`、`1.0x`、`1.25x`、`1.5x`、`2.0x`、`3.0x`，适配手机端不溢出。
+- **手机端长按临时加速**：在视频画面区域长按可临时开启 `2x` 倍速，松手即恢复原倍速（已拦截系统长按弹窗）。
+- **画中画（PiP）**：支持一键缩成桌面小浮窗，边看视频边做其他事。
+- **电脑端键盘快捷键**：
+  - `空格`：播放 / 暂停
+  - `←` / `→`：后退 / 前进 5 秒
+  - `↑` / `↓`：音量加 / 减 10%
+  - `F`：进入 / 退出全屏
+
+---
+
+## 本地开发运行（Mac / Linux）
+
+1. **进入项目目录并创建虚拟环境**：
+   ```bash
+   cd video-site
+   python3 -m venv .venv
+   ```
+
+2. **安装依赖**：
+   ```bash
+   .venv/bin/pip install -r requirements.txt
+   ```
+
+3. **放入测试视频**：
+   把 `.mp4` 文件放到项目根目录下的 `videos/` 文件夹中。
+
+4. **启动本地服务**：
+   ```bash
+   .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
+   ```
+   - 本机浏览器访问：`http://127.0.0.1:8000`
+   - 同一 Wi-Fi 下的手机访问：`http://<你的电脑局域网IP>:8000`
+
+---
+
+## Ubuntu + Docker 部署指南（配合 GitHub & Portainer）
+
+> 本项目默认配置将宿主机 **8888** 端口映射到容器内 **8000** 端口（避开 Portainer 常用的 8000/9000/9443 端口）。
+
+### 方式一：在 Ubuntu 命令行直接使用 Docker Compose
+
+1. **拉取代码**：
+   ```bash
+   git clone <你的GitHub仓库地址>
+   cd video-site
+   ```
+
+2. **准备视频目录**：
+   ```bash
+   mkdir -p videos
+   # 把你的 .mp4 视频上传到这个 videos/ 目录里
+   ```
+
+3. **构建并启动容器**：
+   ```bash
+   docker compose up -d --build
+   ```
+
+4. **放行防火墙端口（如果开启了 UFW）**：
+   ```bash
+   sudo ufw allow 8888
+   ```
+
+5. **访问网页**：
+   在电脑或手机浏览器打开：
+   ```text
+   http://<Ubuntu_IP>:8888
+   ```
+
+---
+
+### 方式二：通过 Portainer Stacks 部署
+
+1. 在 Ubuntu 上先建好存放视频的目录（例如 `/opt/video-site/videos`），把 `.mp4` 文件放进去。
+2. 登录 Portainer 后台 → 左侧点击 **Stacks** → **Add stack**。
+3. 填写名称（如 `video-site`），选择 **Repository**（连接你的 GitHub 仓库）：
+   - **Repository URL**：填入你的 GitHub 仓库地址
+   - **Compose path**：`docker-compose.yml`
+   > 小提示：如果是直接粘贴 `docker-compose.yml` 内容（Web editor 模式），请把 `volumes` 里的 `./videos:/app/videos` 改成宿主机绝对路径，例如 `/opt/video-site/videos:/app/videos`，并确保镜像已提前在服务器上构建或改用 `image:`。
+4. 点击 **Deploy the stack** 完成部署。
+5. 确保 Ubuntu 防火墙已放行 `8888` 端口（`sudo ufw allow 8888`），然后浏览器访问 `http://<Ubuntu_IP>:8888`。
+
+---
+
+## 后续如何更新代码？
+
+当你往 GitHub 推送了新代码后，按下面任意一种方式更新即可（`videos/` 里的视频挂载在宿主机，重建容器不会丢失）：
+
+- **命令行更新**：
+  ```bash
+  cd video-site
+  git pull
+  docker compose up -d --build
+  ```
+- **Portainer 更新**：
+  进入对应 Stack 页面，点击 **Pull and redeploy**（或勾选重新拉取并构建）即可。

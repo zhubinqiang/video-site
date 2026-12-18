@@ -1,0 +1,9 @@
+services:
+  video-site:
+    build: .
+    container_name: video-site
+    ports:
+      - "8888:8000"
+    volumes:
+      - ./videos:/app/videos
+    restart: unless-stopped
