@@ -6,19 +6,24 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+# 1. 基础路径配置：定位当前项目根目录、视频存放目录和前端静态页面目录
 BASE_DIR = Path(__file__).resolve().parent
 VIDEOS_DIR = BASE_DIR / "videos"
 STATIC_DIR = BASE_DIR / "static"
+
+# 每次从硬盘读取并发送给浏览器的数据块大小（1MB），避免大视频一次性读入内存导致卡顿
 CHUNK_SIZE = 1024 * 1024  # 1 MiB
 
+# 创建 FastAPI 应用实例，并把 static/ 文件夹挂载到 /static 路径下
 app = FastAPI(title="Local Video Player V0.1")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 def _iter_file_range(file_path: Path, start: int, end: int) -> Iterator[bytes]:
-    """Yield chunks of a file from byte `start` to `end` (inclusive)."""
+    """按指定字节范围 [start, end] 分块读取视频文件（生成器，边读边发）。"""
     remaining = end - start + 1
     with file_path.open("rb") as f:
+        # 直接把文件指针跳到浏览器请求的起始字节位置（拖动进度条秒开的关键）
         f.seek(start)
         while remaining > 0:
             chunk = f.read(min(CHUNK_SIZE, remaining))
@@ -29,7 +34,7 @@ def _iter_file_range(file_path: Path, start: int, end: int) -> Iterator[bytes]:
 
 
 def _parse_range_header(range_header: str, file_size: int) -> tuple[int, int]:
-    """Parse an HTTP Range header (`bytes=...`) into inclusive (start, end) offsets."""
+    """解析浏览器发来的 Range 请求头（例如 'bytes=1024-2047' 或 'bytes=1024-'）。"""
     match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
     if not match:
         raise ValueError("Invalid Range header format")
@@ -39,12 +44,15 @@ def _parse_range_header(range_header: str, file_size: int) -> tuple[int, int]:
         raise ValueError("Empty Range header")
 
     if start_str and end_str:
+        # 情况 A：起止位置都有，如 bytes=0-1023
         start = int(start_str)
         end = min(int(end_str), file_size - 1)
     elif start_str:
+        # 情况 B：只指定了起点，如 bytes=1024-（表示从 1024 一直到文件末尾）
         start = int(start_str)
         end = file_size - 1
     else:
+        # 情况 C：只指定了末尾长度，如 bytes=-500（表示最后 500 字节）
         suffix_len = int(end_str)
         if suffix_len <= 0:
             raise ValueError("Invalid suffix length")
@@ -59,28 +67,29 @@ def _parse_range_header(range_header: str, file_size: int) -> tuple[int, int]:
 
 @app.get("/")
 def index() -> FileResponse:
-    """Serve the single-page video player UI."""
+    """访问网站首页 http://127.0.0.1:8000/ 时，直接返回前端网页 index.html。"""
     return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/api/videos")
 def list_videos() -> dict:
-    """Scan videos/ for .mp4 files and return sorted metadata."""
+    """扫描 videos/ 文件夹里的所有 .mp4 文件，按文件名排序后返回给前端。"""
     VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
     videos = []
     for path in sorted(VIDEOS_DIR.iterdir(), key=lambda p: p.name.lower()):
         if path.is_file() and path.suffix.lower() == ".mp4":
             videos.append({
-                "filename": path.name,
-                "name": path.stem,
-                "size": path.stat().st_size,
+                "filename": path.name,       # 完整文件名（如 demo.mp4），用于拼接播放地址
+                "name": path.stem,           # 不带后缀的标题（如 demo），用于页面展示
+                "size": path.stat().st_size, # 文件大小（字节）
             })
     return {"videos": videos}
 
 
 @app.get("/api/videos/{filename}")
 def stream_video(filename: str, request: Request) -> StreamingResponse:
-    """Stream an .mp4 file with HTTP Range (206 Partial Content) support."""
+    """视频播放接口：支持 HTTP Range 分段传输，让网页拖动进度条不卡死。"""
+    # 安全校验：只取纯文件名，防止有人传入 '../' 偷看项目外的文件
     safe_name = Path(filename).name
     if safe_name != filename or Path(safe_name).suffix.lower() != ".mp4":
         raise HTTPException(status_code=404, detail="Video not found")
@@ -93,8 +102,10 @@ def stream_video(filename: str, request: Request) -> StreamingResponse:
     if file_size == 0:
         raise HTTPException(status_code=416, detail="Empty video file")
 
+    # 检查浏览器请求头里有没有带 Range（比如 "bytes=0-"）
     range_header = request.headers.get("range")
     if not range_header:
+        # 如果没带 Range，就从头到尾返回整个文件（状态码 200），同时告诉浏览器我支持分段（Accept-Ranges）
         headers = {
             "Accept-Ranges": "bytes",
             "Content-Length": str(file_size),
@@ -106,6 +117,7 @@ def stream_video(filename: str, request: Request) -> StreamingResponse:
             headers=headers,
         )
 
+    # 如果带了 Range，算出要读取的起止字节
     try:
         start, end = _parse_range_header(range_header, file_size)
     except ValueError:
@@ -115,6 +127,7 @@ def stream_video(filename: str, request: Request) -> StreamingResponse:
             headers={"Content-Range": f"bytes */{file_size}"},
         )
 
+    # 返回状态码 206（Partial Content，部分内容）和这一段的字节范围
     content_length = end - start + 1
     headers = {
         "Content-Range": f"bytes {start}-{end}/{file_size}",

@@ -260,6 +260,7 @@
   </main>
 
   <script>
+    // 1. 获取页面上的各个交互元素（列表、播放器、按钮等）
     const videoListEl = document.getElementById("videoList");
     const refreshBtn = document.getElementById("refreshBtn");
     const player = document.getElementById("player");
@@ -269,9 +270,10 @@
     const forwardBtn = document.getElementById("forwardBtn");
     const speedButtons = Array.from(document.querySelectorAll(".btn.speed"));
 
-    let currentFilename = null;
-    let currentRate = 1;
+    let currentFilename = null; // 记录当前正在播放的视频文件名
+    let currentRate = 1;        // 记录当前选中的倍速（默认 1x）
 
+    // 把字节数转换成易读的 KB / MB / GB
     function formatSize(bytes) {
       if (bytes < 1024) return `${bytes} B`;
       const units = ["KB", "MB", "GB"];
@@ -284,16 +286,19 @@
       return `${value.toFixed(1)} ${units[idx]}`;
     }
 
+    // 根据播放器当前的暂停/播放状态，同步修改按钮文字
     function updatePlayPauseLabel() {
       playPauseBtn.textContent = player.paused ? "播放" : "暂停";
     }
 
+    // 没选视频时禁用控制按钮，选中后再启用
     function setControlsEnabled(enabled) {
       rewindBtn.disabled = !enabled;
       playPauseBtn.disabled = !enabled;
       forwardBtn.disabled = !enabled;
     }
 
+    // 切换播放倍速，并高亮对应的倍速按钮
     function applyPlaybackRate(rate) {
       currentRate = rate;
       player.playbackRate = rate;
@@ -302,18 +307,24 @@
       });
     }
 
+    // 2. 核心动作：点击左侧列表中的某个视频时触发
     function selectVideo(video) {
       currentFilename = video.filename;
       nowPlayingEl.textContent = `正在播放: ${video.name}`;
+
+      // 把视频接口地址赋给 <video> 的 src，浏览器会自动向后端发 Range 请求拉取视频流
       player.src = `/api/videos/${encodeURIComponent(video.filename)}`;
-      player.playbackRate = currentRate;
+      player.playbackRate = currentRate; // 保持用户之前选好的倍速
       setControlsEnabled(true);
+
+      // 调用浏览器原生的 play() 开始播放
       player.play().catch(() => {
-        // Ignore autoplay restrictions if browser blocks immediate playback
+        // 如果浏览器拦截了自动播放，忽略报错，等用户手动点播放即可
       });
       renderActiveItem();
     }
 
+    // 高亮当前正在播放的列表项
     function renderActiveItem() {
       const items = videoListEl.querySelectorAll(".video-item");
       items.forEach((item) => {
@@ -321,6 +332,7 @@
       });
     }
 
+    // 3. 页面加载或点击“刷新”时，向后端 /api/videos 请求视频列表并渲染到左侧
     async function loadVideos() {
       try {
         const res = await fetch("/api/videos");
@@ -339,6 +351,7 @@
           return;
         }
 
+        // 遍历后端返回的每个视频，生成可点击的列表项
         videos.forEach((video) => {
           const li = document.createElement("li");
           li.className = "video-item";
@@ -354,6 +367,7 @@
 
           li.appendChild(title);
           li.appendChild(meta);
+          // 绑定点击事件：点击后调用 selectVideo(video) 开始播放
           li.addEventListener("click", () => selectVideo(video));
           videoListEl.appendChild(li);
         });
@@ -364,6 +378,7 @@
       }
     }
 
+    // 4. 绑定底部控制按钮事件：后退 10 秒 / 前进 10 秒 / 播放暂停 / 倍速
     rewindBtn.addEventListener("click", () => {
       if (!player.src) return;
       player.currentTime = Math.max(0, player.currentTime - 10);
@@ -390,6 +405,7 @@
       });
     });
 
+    // 监听播放器状态变化，保证按钮文字和倍速始终同步
     player.addEventListener("play", updatePlayPauseLabel);
     player.addEventListener("pause", updatePlayPauseLabel);
     player.addEventListener("loadedmetadata", () => {
@@ -398,6 +414,7 @@
 
     refreshBtn.addEventListener("click", loadVideos);
 
+    // 页面首次打开时自动拉取一次视频列表
     loadVideos();
   </script>
 </body>
