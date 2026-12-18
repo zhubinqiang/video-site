@@ -239,6 +239,76 @@
       border-radius: 999px;
     }
 
+    .folder-group {
+      margin-bottom: 6px;
+    }
+
+    .folder-header {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .folder-header:hover {
+      background: var(--panel-hover);
+      color: var(--text);
+    }
+
+    .folder-header-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .folder-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .folder-count {
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .folder-chevron {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      transition: transform 0.15s ease;
+    }
+
+    .folder-group.collapsed .folder-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .folder-items {
+      list-style: none;
+      margin: 2px 0 0;
+      padding: 0 0 0 6px;
+    }
+
+    .folder-group.collapsed .folder-items {
+      display: none;
+    }
+
     .empty-tip {
       padding: 22px 14px;
       color: var(--muted);
@@ -451,7 +521,8 @@
       background: var(--accent-hover);
     }
 
-    .btn.speed.active {
+    .btn.speed.active,
+    .btn.toggle-active {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
@@ -600,6 +671,16 @@
           </svg>
           <span id="pipBtnText">画中画</span>
         </button>
+
+        <button id="loopBtn" class="btn" type="button" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polyline points="17 1 21 5 17 9" />
+            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+            <polyline points="7 23 3 19 7 15" />
+            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+          </svg>
+          <span>单集循环</span>
+        </button>
       </div>
 
       <div id="speedPicker" class="speed-picker">
@@ -642,15 +723,17 @@
     const forwardBtn = document.getElementById("forwardBtn");
     const pipBtn = document.getElementById("pipBtn");
     const pipBtnText = document.getElementById("pipBtnText");
+    const loopBtn = document.getElementById("loopBtn");
     const speedPicker = document.getElementById("speedPicker");
     const speedToggleBtn = document.getElementById("speedToggleBtn");
     const speedToggleText = document.getElementById("speedToggleText");
     const speedButtons = Array.from(document.querySelectorAll(".btn.speed"));
 
     let videoListData = [];     // 保存后端返回的完整视频列表（用于搜索过滤与自动连播）
-    let currentFilename = null; // 记录当前正在播放的视频文件名
+    let currentFilename = null; // 记录当前正在播放的视频相对路径
     let currentRate = 1;        // 记录当前选中的倍速（默认 1.0x）
     let lastSaveTs = 0;         // 节流时间戳：避免每秒多次写入 localStorage
+    const collapsedFolders = new Set(); // 记录被用户折叠的子文件夹名称
 
     const PROGRESS_PREFIX = "video_progress:";
     const LONG_PRESS_MS = 350;  // 手机端长按触发临时加速的阈值（毫秒）
@@ -772,8 +855,9 @@
       document.title = `正在播放 - ${video.name}`;
       playerPlaceholder.classList.add("hidden");
 
-      // 把视频接口地址赋给 <video> 的 src，浏览器会自动向后端发 Range 请求拉取视频流
-      player.src = `/api/videos/${encodeURIComponent(video.filename)}`;
+      // 把视频相对路径按 "/" 分段编码后赋给 <video> 的 src，支持子文件夹视频流
+      const encodedPath = video.filename.split("/").map(encodeURIComponent).join("/");
+      player.src = `/api/videos/${encodedPath}`;
       player.playbackRate = currentRate;
       setControlsEnabled(true);
 
@@ -791,12 +875,61 @@
       });
     }
 
-    // 渲染视频列表（支持搜索关键字过滤）
+    // 创建单条视频列表项
+    function createVideoItemEl(video) {
+      const li = document.createElement("li");
+      li.className = "video-item";
+      li.dataset.filename = video.filename;
+
+      // 线性 SVG 播放图标
+      const iconWrap = document.createElement("span");
+      iconWrap.className = "video-item-icon";
+      iconWrap.innerHTML = `
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none" />
+        </svg>
+      `;
+
+      const body = document.createElement("div");
+      body.className = "video-item-body";
+
+      const title = document.createElement("div");
+      title.className = "video-title";
+      title.textContent = video.name;
+
+      const meta = document.createElement("div");
+      meta.className = "video-meta";
+      const displayName = video.filename.split("/").pop();
+      meta.textContent = `${displayName} · ${formatSize(video.size)}`;
+
+      body.appendChild(title);
+      body.appendChild(meta);
+
+      // 若有历史播放进度，显示「上次看到 MM:SS」
+      const saved = getSavedProgress(video.filename);
+      if (saved > 0) {
+        const progressEl = document.createElement("div");
+        progressEl.className = "video-progress";
+        progressEl.textContent = `上次看到 ${formatDuration(saved)}`;
+        body.appendChild(progressEl);
+      }
+
+      li.appendChild(iconWrap);
+      li.appendChild(body);
+      li.addEventListener("click", () => selectVideo(video));
+      return li;
+    }
+
+    // 渲染视频列表（支持子文件夹分类折叠与搜索关键字过滤）
     function renderVideoList(keyword = "") {
       const q = keyword.trim().toLowerCase();
       const filtered = q
         ? videoListData.filter(
-            (v) => v.name.toLowerCase().includes(q) || v.filename.toLowerCase().includes(q)
+            (v) =>
+              v.name.toLowerCase().includes(q) ||
+              v.filename.toLowerCase().includes(q) ||
+              (v.folder && v.folder.toLowerCase().includes(q))
           )
         : videoListData;
 
@@ -817,48 +950,67 @@
         return;
       }
 
+      const hasSubfolders = filtered.some((v) => v.folder);
+      if (!hasSubfolders) {
+        filtered.forEach((video) => {
+          videoListEl.appendChild(createVideoItemEl(video));
+        });
+        renderActiveItem();
+        return;
+      }
+
+      // 按所属子文件夹分组（根目录显示为“未分类”）
+      const groups = new Map();
       filtered.forEach((video) => {
-        const li = document.createElement("li");
-        li.className = "video-item";
-        li.dataset.filename = video.filename;
+        const key = video.folder || "";
+        if (!groups.has(key)) {
+          groups.set(key, []);
+        }
+        groups.get(key).push(video);
+      });
 
-        // 线性 SVG 播放图标
-        const iconWrap = document.createElement("span");
-        iconWrap.className = "video-item-icon";
-        iconWrap.innerHTML = `
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none" />
-          </svg>
-        `;
-
-        const body = document.createElement("div");
-        body.className = "video-item-body";
-
-        const title = document.createElement("div");
-        title.className = "video-title";
-        title.textContent = video.name;
-
-        const meta = document.createElement("div");
-        meta.className = "video-meta";
-        meta.textContent = `${video.filename} · ${formatSize(video.size)}`;
-
-        body.appendChild(title);
-        body.appendChild(meta);
-
-        // 若有历史播放进度，显示「上次看到 MM:SS」
-        const saved = getSavedProgress(video.filename);
-        if (saved > 0) {
-          const progressEl = document.createElement("div");
-          progressEl.className = "video-progress";
-          progressEl.textContent = `上次看到 ${formatDuration(saved)}`;
-          body.appendChild(progressEl);
+      groups.forEach((items, folderKey) => {
+        const groupLi = document.createElement("li");
+        groupLi.className = "folder-group";
+        if (!q && collapsedFolders.has(folderKey)) {
+          groupLi.classList.add("collapsed");
         }
 
-        li.appendChild(iconWrap);
-        li.appendChild(body);
-        li.addEventListener("click", () => selectVideo(video));
-        videoListEl.appendChild(li);
+        const headerBtn = document.createElement("button");
+        headerBtn.type = "button";
+        headerBtn.className = "folder-header";
+        headerBtn.innerHTML = `
+          <span class="folder-header-left">
+            <svg class="folder-chevron icon" viewBox="0 0 24 24" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+            <span class="folder-name"></span>
+          </span>
+          <span class="folder-count">${items.length}</span>
+        `;
+        headerBtn.querySelector(".folder-name").textContent = folderKey || "未分类";
+
+        headerBtn.addEventListener("click", () => {
+          const isCollapsed = groupLi.classList.toggle("collapsed");
+          if (isCollapsed) {
+            collapsedFolders.add(folderKey);
+          } else {
+            collapsedFolders.delete(folderKey);
+          }
+        });
+
+        const itemsUl = document.createElement("ul");
+        itemsUl.className = "folder-items";
+        items.forEach((video) => {
+          itemsUl.appendChild(createVideoItemEl(video));
+        });
+
+        groupLi.appendChild(headerBtn);
+        groupLi.appendChild(itemsUl);
+        videoListEl.appendChild(groupLi);
       });
 
       renderActiveItem();
@@ -927,6 +1079,13 @@
     });
     player.addEventListener("leavepictureinpicture", () => {
       pipBtnText.textContent = "画中画";
+    });
+
+    // 单集循环开关：开启后 <video> 原生循环播放当前视频，不触发自动切下一集
+    loopBtn.addEventListener("click", () => {
+      player.loop = !player.loop;
+      loopBtn.classList.toggle("toggle-active", player.loop);
+      loopBtn.setAttribute("aria-pressed", String(player.loop));
     });
 
     // 折叠/弹出倍速面板交互：点击主按钮切换展开，选完或点击空白处自动收起

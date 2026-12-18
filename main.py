@@ -73,29 +73,43 @@ def index() -> FileResponse:
 
 @app.get("/api/videos")
 def list_videos() -> dict:
-    """扫描 videos/ 文件夹里的所有 .mp4 文件，按文件名排序后返回给前端。"""
+    """递归扫描 videos/ 及其子文件夹里的所有 .mp4 文件（跳过隐藏文件），返回分类与元数据。"""
     VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
+    base_dir = VIDEOS_DIR.resolve()
     videos = []
-    for path in sorted(VIDEOS_DIR.iterdir(), key=lambda p: p.name.lower()):
+    for path in sorted(
+        base_dir.rglob("*"),
+        key=lambda p: p.relative_to(base_dir).as_posix().lower(),
+    ):
+        rel_parts = path.relative_to(base_dir).parts
+        # 跳过 macOS 生成的 ._ 隐藏文件或任何以 . 开头的隐藏文件/文件夹
+        if any(part.startswith(".") for part in rel_parts):
+            continue
         if path.is_file() and path.suffix.lower() == ".mp4":
+            rel_posix = path.relative_to(base_dir).as_posix()
+            folder = path.parent.relative_to(base_dir).as_posix()
             videos.append({
-                "filename": path.name,       # 完整文件名（如 demo.mp4），用于拼接播放地址
-                "name": path.stem,           # 不带后缀的标题（如 demo），用于页面展示
-                "size": path.stat().st_size, # 文件大小（字节）
+                "filename": rel_posix,                  # 相对路径（如 电影/demo.mp4），用于拼接播放地址与续播 key
+                "name": path.stem,                      # 不带后缀的标题（如 demo），用于页面展示
+                "folder": "" if folder == "." else folder,  # 所属子文件夹（根目录为空字符串）
+                "size": path.stat().st_size,            # 文件大小（字节）
             })
     return {"videos": videos}
 
 
-@app.get("/api/videos/{filename}")
-def stream_video(filename: str, request: Request) -> StreamingResponse:
-    """视频播放接口：支持 HTTP Range 分段传输，让网页拖动进度条不卡死。"""
-    # 安全校验：只取纯文件名，防止有人传入 '../' 偷看项目外的文件
-    safe_name = Path(filename).name
-    if safe_name != filename or Path(safe_name).suffix.lower() != ".mp4":
-        raise HTTPException(status_code=404, detail="Video not found")
+@app.get("/api/videos/{filepath:path}")
+def stream_video(filepath: str, request: Request) -> StreamingResponse:
+    """视频播放接口：支持子文件夹路径与 HTTP Range 分段传输，让网页拖动进度条不卡死。"""
+    base_dir = VIDEOS_DIR.resolve()
+    file_path = (base_dir / filepath).resolve()
 
-    file_path = (VIDEOS_DIR / safe_name).resolve()
-    if not file_path.is_file() or file_path.parent != VIDEOS_DIR.resolve():
+    # 安全校验：确保目标文件在 videos/ 目录内、不是隐藏文件且为 .mp4
+    if not file_path.is_relative_to(base_dir) or file_path == base_dir:
+        raise HTTPException(status_code=404, detail="Video not found")
+    rel_parts = file_path.relative_to(base_dir).parts
+    if any(part.startswith(".") for part in rel_parts):
+        raise HTTPException(status_code=404, detail="Video not found")
+    if not file_path.is_file() or file_path.suffix.lower() != ".mp4":
         raise HTTPException(status_code=404, detail="Video not found")
 
     file_size = file_path.stat().st_size
