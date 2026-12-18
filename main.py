@@ -6,10 +6,12 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-# 1. 基础路径配置：定位当前项目根目录、视频存放目录和前端静态页面目录
+# 1. 基础路径配置：定位当前项目根目录、视频存放目录、额外目录配置文件和前端静态页面目录
 BASE_DIR = Path(__file__).resolve().parent
 VIDEOS_DIR = BASE_DIR / "videos"
+EXTRA_DIRS_FILE = BASE_DIR / "extra_dirs.txt"
 STATIC_DIR = BASE_DIR / "static"
+EXTRA_PREFIX = "_extra/"
 
 # 每次从硬盘读取并发送给浏览器的数据块大小（1MB），避免大视频一次性读入内存导致卡顿
 CHUNK_SIZE = 1024 * 1024  # 1 MiB
@@ -17,6 +19,91 @@ CHUNK_SIZE = 1024 * 1024  # 1 MiB
 # 创建 FastAPI 应用实例，并把 static/ 文件夹挂载到 /static 路径下
 app = FastAPI(title="Local Video Player V0.1")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+def _get_extra_dirs() -> list[Path]:
+    """读取 extra_dirs.txt 中的额外视频目录白名单，自动跳过不存在的路径（如未插入的 SSD）。"""
+    if not EXTRA_DIRS_FILE.is_file():
+        return []
+
+    dirs: list[Path] = []
+    seen: set[Path] = set()
+    for raw_line in EXTRA_DIRS_FILE.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        candidate = Path(line).expanduser().resolve()
+        if candidate.is_dir() and candidate not in seen:
+            seen.add(candidate)
+            dirs.append(candidate)
+    return dirs
+
+
+def _scan_directory(root_dir: Path, url_prefix: str = "", base_folder: str = "") -> list[dict]:
+    """递归扫描指定目录下的 .mp4 文件（跳过以 . 开头的隐藏文件/文件夹）。"""
+    base_dir = root_dir.resolve()
+    if not base_dir.is_dir():
+        return []
+
+    items = []
+    for path in sorted(
+        base_dir.rglob("*"),
+        key=lambda p: p.relative_to(base_dir).as_posix().lower(),
+    ):
+        rel_parts = path.relative_to(base_dir).parts
+        # 跳过 macOS 生成的 ._ 隐藏文件或任何以 . 开头的隐藏文件/文件夹
+        if any(part.startswith(".") for part in rel_parts):
+            continue
+        if path.is_file() and path.suffix.lower() == ".mp4":
+            rel_posix = path.relative_to(base_dir).as_posix()
+            sub_folder = path.parent.relative_to(base_dir).as_posix()
+            if base_folder:
+                folder = base_folder if sub_folder == "." else f"{base_folder}/{sub_folder}"
+            else:
+                folder = "" if sub_folder == "." else sub_folder
+
+            items.append({
+                "filename": f"{url_prefix}{rel_posix}",
+                "name": path.stem,
+                "folder": folder,
+                "size": path.stat().st_size,
+            })
+    return items
+
+
+def _resolve_safe_video_path(filepath: str) -> Path:
+    """校验请求路径是否落在 videos/ 或 extra_dirs.txt 白名单目录内，防止目录穿越与访问隐藏文件。"""
+    if filepath.startswith(EXTRA_PREFIX):
+        rest = filepath[len(EXTRA_PREFIX):]
+        dir_name, _, rel_path = rest.partition("/")
+        if not dir_name or not rel_path:
+            raise HTTPException(status_code=404, detail="Video not found")
+
+        for extra_dir in _get_extra_dirs():
+            label = extra_dir.name or "外部目录"
+            if label != dir_name:
+                continue
+            file_path = (extra_dir / rel_path).resolve()
+            if not file_path.is_relative_to(extra_dir) or file_path == extra_dir:
+                continue
+            rel_parts = file_path.relative_to(extra_dir).parts
+            if any(part.startswith(".") for part in rel_parts):
+                continue
+            if file_path.is_file() and file_path.suffix.lower() == ".mp4":
+                return file_path
+
+        raise HTTPException(status_code=404, detail="Video not found")
+
+    base_dir = VIDEOS_DIR.resolve()
+    file_path = (base_dir / filepath).resolve()
+    if not file_path.is_relative_to(base_dir) or file_path == base_dir:
+        raise HTTPException(status_code=404, detail="Video not found")
+    rel_parts = file_path.relative_to(base_dir).parts
+    if any(part.startswith(".") for part in rel_parts):
+        raise HTTPException(status_code=404, detail="Video not found")
+    if not file_path.is_file() or file_path.suffix.lower() != ".mp4":
+        raise HTTPException(status_code=404, detail="Video not found")
+    return file_path
 
 
 def _iter_file_range(file_path: Path, start: int, end: int) -> Iterator[bytes]:
@@ -73,44 +160,27 @@ def index() -> FileResponse:
 
 @app.get("/api/videos")
 def list_videos() -> dict:
-    """递归扫描 videos/ 及其子文件夹里的所有 .mp4 文件（跳过隐藏文件），返回分类与元数据。"""
+    """扫描 videos/ 及 extra_dirs.txt 中的额外目录，合并返回所有 .mp4 视频。"""
     VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
-    base_dir = VIDEOS_DIR.resolve()
-    videos = []
-    for path in sorted(
-        base_dir.rglob("*"),
-        key=lambda p: p.relative_to(base_dir).as_posix().lower(),
-    ):
-        rel_parts = path.relative_to(base_dir).parts
-        # 跳过 macOS 生成的 ._ 隐藏文件或任何以 . 开头的隐藏文件/文件夹
-        if any(part.startswith(".") for part in rel_parts):
-            continue
-        if path.is_file() and path.suffix.lower() == ".mp4":
-            rel_posix = path.relative_to(base_dir).as_posix()
-            folder = path.parent.relative_to(base_dir).as_posix()
-            videos.append({
-                "filename": rel_posix,                  # 相对路径（如 电影/demo.mp4），用于拼接播放地址与续播 key
-                "name": path.stem,                      # 不带后缀的标题（如 demo），用于页面展示
-                "folder": "" if folder == "." else folder,  # 所属子文件夹（根目录为空字符串）
-                "size": path.stat().st_size,            # 文件大小（字节）
-            })
+    videos = _scan_directory(VIDEOS_DIR)
+
+    for extra_dir in _get_extra_dirs():
+        label = extra_dir.name or "外部目录"
+        videos.extend(
+            _scan_directory(
+                extra_dir,
+                url_prefix=f"{EXTRA_PREFIX}{label}/",
+                base_folder=label,
+            )
+        )
+
     return {"videos": videos}
 
 
 @app.get("/api/videos/{filepath:path}")
 def stream_video(filepath: str, request: Request) -> StreamingResponse:
-    """视频播放接口：支持子文件夹路径与 HTTP Range 分段传输，让网页拖动进度条不卡死。"""
-    base_dir = VIDEOS_DIR.resolve()
-    file_path = (base_dir / filepath).resolve()
-
-    # 安全校验：确保目标文件在 videos/ 目录内、不是隐藏文件且为 .mp4
-    if not file_path.is_relative_to(base_dir) or file_path == base_dir:
-        raise HTTPException(status_code=404, detail="Video not found")
-    rel_parts = file_path.relative_to(base_dir).parts
-    if any(part.startswith(".") for part in rel_parts):
-        raise HTTPException(status_code=404, detail="Video not found")
-    if not file_path.is_file() or file_path.suffix.lower() != ".mp4":
-        raise HTTPException(status_code=404, detail="Video not found")
+    """视频播放接口：支持 videos/、extra_dirs.txt 白名单目录与 HTTP Range 分段传输。"""
+    file_path = _resolve_safe_video_path(filepath)
 
     file_size = file_path.stat().st_size
     if file_size == 0:
