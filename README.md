@@ -82,14 +82,25 @@
 
 ---
 
-### 方式二：通过 Portainer Stacks 部署
+### 方式二：通过 Portainer 拉取 GHCR 镜像部署（推荐）
+
+每次推送代码到 GitHub `main` 分支后，GitHub Actions 会自动构建最新镜像并推送到：
+`ghcr.io/zhubinqiang/video-site:latest`（需在 GitHub Packages 中确认该镜像包为 Public，公开包无需配置登录凭据即可直接拉取）。
 
 1. 在 Ubuntu 上先建好存放视频的目录（例如 `/opt/video-site/videos`），把 `.mp4` 文件放进去。
 2. 登录 Portainer 后台 → 左侧点击 **Stacks** → **Add stack**。
-3. 填写名称（如 `video-site`），选择 **Repository**（连接你的 GitHub 仓库）：
-   - **Repository URL**：填入你的 GitHub 仓库地址
-   - **Compose path**：`docker-compose.yml`
-   > 小提示：如果是直接粘贴 `docker-compose.yml` 内容（Web editor 模式），请把 `volumes` 里的 `./videos:/app/videos` 改成宿主机绝对路径，例如 `/opt/video-site/videos:/app/videos`，并确保镜像已提前在服务器上构建或改用 `image:`。
+3. 填写名称（如 `video-site`），选择 **Web editor**，粘贴以下内容：
+   ```yaml
+   services:
+     video-site:
+       image: ghcr.io/zhubinqiang/video-site:latest
+       container_name: video-site
+       ports:
+         - "8888:8000"
+       volumes:
+         - /opt/video-site/videos:/app/videos
+       restart: unless-stopped
+   ```
 4. 点击 **Deploy the stack** 完成部署。
 5. 确保 Ubuntu 防火墙已放行 `8888` 端口（`sudo ufw allow 8888`），然后浏览器访问 `http://<Ubuntu_IP>:8888`。
 
@@ -99,11 +110,12 @@
 
 当你往 GitHub 推送了新代码后，按下面任意一种方式更新即可（`videos/` 里的视频挂载在宿主机，重建容器不会丢失）：
 
-- **命令行更新**：
+- **Portainer 更新（使用 GHCR 镜像时）**：
+  1. 先到 GitHub 仓库的 **Actions** 页面确认最新一次 `Build and Push Docker Image` 已跑通（绿色对勾）。
+  2. 打开 Portainer → 进入 `video-site` Stack（或容器详情页）→ 点击 **Update the stack** 并开启 **Re-pull image and redeploy**（重新拉取镜像并部署）。
+- **命令行更新（源码构建方式时）**：
   ```bash
   cd video-site
   git pull
   docker compose up -d --build
   ```
-- **Portainer 更新**：
-  进入对应 Stack 页面，点击 **Pull and redeploy**（或勾选重新拉取并构建）即可。
