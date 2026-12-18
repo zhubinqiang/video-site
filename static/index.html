@@ -130,6 +130,7 @@
     }
 
     .player-wrap {
+      position: relative;
       background: #000;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -140,6 +141,28 @@
       aspect-ratio: 16 / 9;
       max-height: 72vh;
       width: 100%;
+    }
+
+    .boost-badge {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 17, 21, 0.82);
+      color: #fff;
+      border: 1px solid rgba(59, 130, 246, 0.65);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 10;
+    }
+
+    .boost-badge.visible {
+      opacity: 1;
     }
 
     video {
@@ -239,8 +262,9 @@
   <main class="main">
     <div id="nowPlaying" class="now-playing">请选择左侧视频开始播放</div>
 
-    <div class="player-wrap">
-      <video id="player" controls preload="metadata"></video>
+    <div id="playerWrap" class="player-wrap">
+      <div id="boostBadge" class="boost-badge">2x 倍速中</div>
+      <video id="player" controls preload="metadata" playsinline></video>
     </div>
 
     <div class="controls-bar">
@@ -248,6 +272,7 @@
         <button id="rewindBtn" class="btn" type="button" disabled>后退 10 秒</button>
         <button id="playPauseBtn" class="btn primary" type="button" disabled>播放</button>
         <button id="forwardBtn" class="btn" type="button" disabled>前进 10 秒</button>
+        <button id="pipBtn" class="btn" type="button" disabled>画中画</button>
       </div>
 
       <div class="control-group">
@@ -263,15 +288,24 @@
     // 1. 获取页面上的各个交互元素（列表、播放器、按钮等）
     const videoListEl = document.getElementById("videoList");
     const refreshBtn = document.getElementById("refreshBtn");
+    const playerWrap = document.getElementById("playerWrap");
+    const boostBadge = document.getElementById("boostBadge");
     const player = document.getElementById("player");
     const nowPlayingEl = document.getElementById("nowPlaying");
     const rewindBtn = document.getElementById("rewindBtn");
     const playPauseBtn = document.getElementById("playPauseBtn");
     const forwardBtn = document.getElementById("forwardBtn");
+    const pipBtn = document.getElementById("pipBtn");
     const speedButtons = Array.from(document.querySelectorAll(".btn.speed"));
 
+    let videoListData = [];     // 保存后端返回的完整视频列表（用于自动连播下一集）
     let currentFilename = null; // 记录当前正在播放的视频文件名
     let currentRate = 1;        // 记录当前选中的倍速（默认 1x）
+    let lastSaveTs = 0;         // 节流时间戳：避免每秒多次写入 localStorage
+
+    const PROGRESS_PREFIX = "video_progress:";
+    const LONG_PRESS_MS = 350;  // 手机端长按触发临时加速的阈值（毫秒）
+    const LONG_PRESS_RATE = 2;  // 长按时的临时倍速
 
     // 把字节数转换成易读的 KB / MB / GB
     function formatSize(bytes) {
@@ -286,6 +320,28 @@
       return `${value.toFixed(1)} ${units[idx]}`;
     }
 
+    // 读取某个视频上次保存的播放秒数（断点续播）
+    function getSavedProgress(filename) {
+      if (!filename) return 0;
+      try {
+        const raw = localStorage.getItem(`${PROGRESS_PREFIX}${filename}`);
+        const seconds = Number(raw);
+        return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    // 保存当前视频的播放秒数到浏览器 localStorage
+    function saveProgress(filename, seconds) {
+      if (!filename || !Number.isFinite(seconds)) return;
+      try {
+        localStorage.setItem(`${PROGRESS_PREFIX}${filename}`, String(Math.floor(seconds)));
+      } catch {
+        // 忽略隐私模式等导致的存储失败
+      }
+    }
+
     // 根据播放器当前的暂停/播放状态，同步修改按钮文字
     function updatePlayPauseLabel() {
       playPauseBtn.textContent = player.paused ? "播放" : "暂停";
@@ -296,6 +352,7 @@
       rewindBtn.disabled = !enabled;
       playPauseBtn.disabled = !enabled;
       forwardBtn.disabled = !enabled;
+      pipBtn.disabled = !enabled || !document.pictureInPictureEnabled;
     }
 
     // 切换播放倍速，并高亮对应的倍速按钮
@@ -309,6 +366,11 @@
 
     // 2. 核心动作：点击左侧列表中的某个视频时触发
     function selectVideo(video) {
+      // 切换前先保存上一个视频的进度
+      if (currentFilename && player.currentTime > 0) {
+        saveProgress(currentFilename, player.currentTime);
+      }
+
       currentFilename = video.filename;
       nowPlayingEl.textContent = `正在播放: ${video.name}`;
 
@@ -339,6 +401,7 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const videos = data.videos || [];
+        videoListData = videos;
 
         videoListEl.innerHTML = "";
         if (videos.length === 0) {
@@ -378,25 +441,45 @@
       }
     }
 
-    // 4. 绑定底部控制按钮事件：后退 10 秒 / 前进 10 秒 / 播放暂停 / 倍速
-    rewindBtn.addEventListener("click", () => {
-      if (!player.src) return;
-      player.currentTime = Math.max(0, player.currentTime - 10);
-    });
-
-    forwardBtn.addEventListener("click", () => {
-      if (!player.src) return;
-      const duration = Number.isFinite(player.duration) ? player.duration : Infinity;
-      player.currentTime = Math.min(duration, player.currentTime + 10);
-    });
-
-    playPauseBtn.addEventListener("click", () => {
+    // 4. 绑定底部控制按钮事件：后退 10 秒 / 前进 10 秒 / 播放暂停 / 画中画 / 倍速
+    function togglePlayPause() {
       if (!player.src) return;
       if (player.paused) {
         player.play();
       } else {
         player.pause();
       }
+    }
+
+    function seekBy(deltaSeconds) {
+      if (!player.src) return;
+      const duration = Number.isFinite(player.duration) ? player.duration : Infinity;
+      player.currentTime = Math.min(duration, Math.max(0, player.currentTime + deltaSeconds));
+    }
+
+    rewindBtn.addEventListener("click", () => seekBy(-10));
+    forwardBtn.addEventListener("click", () => seekBy(10));
+    playPauseBtn.addEventListener("click", togglePlayPause);
+
+    // 画中画（Picture-in-Picture）按钮逻辑
+    pipBtn.addEventListener("click", async () => {
+      if (!player.src || !document.pictureInPictureEnabled) return;
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        } else {
+          await player.requestPictureInPicture();
+        }
+      } catch {
+        // 忽略浏览器拒绝进入画中画的异常
+      }
+    });
+
+    player.addEventListener("enterpictureinpicture", () => {
+      pipBtn.textContent = "退出画中画";
+    });
+    player.addEventListener("leavepictureinpicture", () => {
+      pipBtn.textContent = "画中画";
     });
 
     speedButtons.forEach((btn) => {
@@ -405,12 +488,129 @@
       });
     });
 
-    // 监听播放器状态变化，保证按钮文字和倍速始终同步
-    player.addEventListener("play", updatePlayPauseLabel);
-    player.addEventListener("pause", updatePlayPauseLabel);
+    // 5. 断点续播：加载完视频元数据后，恢复上次保存的进度并同步倍速
     player.addEventListener("loadedmetadata", () => {
       player.playbackRate = currentRate;
+      const saved = getSavedProgress(currentFilename);
+      if (saved > 0 && Number.isFinite(player.duration) && saved < player.duration - 2) {
+        player.currentTime = saved;
+      }
     });
+
+    // 播放过程中每 2 秒自动保存一次当前进度
+    player.addEventListener("timeupdate", () => {
+      if (!currentFilename) return;
+      const now = Date.now();
+      if (now - lastSaveTs >= 2000) {
+        lastSaveTs = now;
+        saveProgress(currentFilename, player.currentTime);
+      }
+    });
+
+    player.addEventListener("pause", () => {
+      updatePlayPauseLabel();
+      if (currentFilename) {
+        saveProgress(currentFilename, player.currentTime);
+      }
+    });
+    player.addEventListener("play", updatePlayPauseLabel);
+
+    // 6. 自动连播下一集：当前视频播放结束时重置进度，并自动切到下一个视频
+    player.addEventListener("ended", () => {
+      if (!currentFilename) return;
+      saveProgress(currentFilename, 0);
+      const currentIdx = videoListData.findIndex((v) => v.filename === currentFilename);
+      if (currentIdx !== -1 && currentIdx + 1 < videoListData.length) {
+        selectVideo(videoListData[currentIdx + 1]);
+      }
+    });
+
+    // 关闭或刷新页面前，再存一次最新进度
+    window.addEventListener("beforeunload", () => {
+      if (currentFilename && player.currentTime > 0) {
+        saveProgress(currentFilename, player.currentTime);
+      }
+    });
+
+    // 7. 键盘快捷键：空格暂停/播放、←/→ 快退/快进 10 秒、↑/↓ 调音量、F 全屏
+    document.addEventListener("keydown", (e) => {
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      if (!player.src) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        seekBy(-10);
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        seekBy(10);
+      } else if (e.code === "ArrowUp") {
+        e.preventDefault();
+        player.volume = Math.min(1, Number((player.volume + 0.1).toFixed(2)));
+      } else if (e.code === "ArrowDown") {
+        e.preventDefault();
+        player.volume = Math.max(0, Number((player.volume - 0.1).toFixed(2)));
+      } else if (e.key === "f" || e.key === "F") {
+        e.preventDefault();
+        if (document.fullscreenElement) {
+          document.exitFullscreen();
+        } else {
+          player.requestFullscreen?.();
+        }
+      }
+    });
+
+    // 8. 手机端长按临时加速：按住屏幕 350ms 后变为 2x，松手恢复原倍速
+    let longPressTimer = null;
+    let isTempBoosted = false;
+    let touchStartPos = null;
+
+    function startLongPress(e) {
+      if (!player.src || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      touchStartPos = { x: touch.clientX, y: touch.clientY };
+
+      longPressTimer = setTimeout(() => {
+        isTempBoosted = true;
+        player.playbackRate = LONG_PRESS_RATE;
+        boostBadge.textContent = `${LONG_PRESS_RATE}x 倍速中`;
+        boostBadge.classList.add("visible");
+      }, LONG_PRESS_MS);
+    }
+
+    function stopLongPress(e) {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+      touchStartPos = null;
+      if (isTempBoosted) {
+        isTempBoosted = false;
+        player.playbackRate = currentRate;
+        boostBadge.classList.remove("visible");
+        // 阻止松手后触发原生点击导致视频意外暂停
+        if (e && e.cancelable) {
+          e.preventDefault();
+        }
+      }
+    }
+
+    playerWrap.addEventListener("touchstart", startLongPress, { passive: true });
+    playerWrap.addEventListener("touchmove", (e) => {
+      if (!touchStartPos || !e.touches.length) return;
+      const dx = Math.abs(e.touches[0].clientX - touchStartPos.x);
+      const dy = Math.abs(e.touches[0].clientY - touchStartPos.y);
+      if (dx > 15 || dy > 15) {
+        stopLongPress();
+      }
+    }, { passive: true });
+    playerWrap.addEventListener("touchend", stopLongPress);
+    playerWrap.addEventListener("touchcancel", stopLongPress);
 
     refreshBtn.addEventListener("click", loadVideos);
 
