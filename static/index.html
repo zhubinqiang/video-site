@@ -279,6 +279,25 @@
       white-space: nowrap;
     }
 
+    .folder-header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .folder-resume {
+      font-size: 10px;
+      font-weight: 600;
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.32);
+      padding: 1px 6px;
+      border-radius: 999px;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+
     .folder-count {
       font-size: 11px;
       color: var(--muted);
@@ -295,17 +314,18 @@
       transition: transform 0.15s ease;
     }
 
-    .folder-group.collapsed .folder-chevron {
+    .folder-group.collapsed > .folder-header .folder-chevron {
       transform: rotate(-90deg);
     }
 
     .folder-items {
       list-style: none;
-      margin: 2px 0 0;
-      padding: 0 0 0 6px;
+      margin: 2px 0 0 11px;
+      padding: 0 0 0 8px;
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    .folder-group.collapsed .folder-items {
+    .folder-group.collapsed > .folder-items {
       display: none;
     }
 
@@ -937,7 +957,28 @@
       });
     }
 
-    // 保存当前视频的播放秒数到浏览器 localStorage，并同步更新左侧列表显示
+    // 同步刷新各级目录的「续播」徽标
+    function updateFolderResumeBadges() {
+      const groups = videoListEl.querySelectorAll(".folder-group");
+      groups.forEach((groupLi) => {
+        const right = groupLi.querySelector(":scope > .folder-header .folder-header-right");
+        if (!right) return;
+        const hasProgress = Boolean(groupLi.querySelector(".video-progress"));
+        let resumeBadge = right.querySelector(".folder-resume");
+        if (hasProgress) {
+          if (!resumeBadge) {
+            resumeBadge = document.createElement("span");
+            resumeBadge.className = "folder-resume";
+            resumeBadge.textContent = "续播";
+            right.insertBefore(resumeBadge, right.firstChild);
+          }
+        } else if (resumeBadge) {
+          resumeBadge.remove();
+        }
+      });
+    }
+
+    // 保存当前视频的播放秒数到浏览器 localStorage，并同步更新左侧列表与目录「续播」显示
     function saveProgress(filename, seconds) {
       if (!filename || !Number.isFinite(seconds)) return;
       const sec = Math.floor(seconds);
@@ -947,6 +988,7 @@
         // 忽略隐私模式等导致的存储失败
       }
       updateItemProgressBadge(filename, sec);
+      updateFolderResumeBadges();
     }
 
     // 根据播放器当前的暂停/播放状态，同步修改按钮图标与文字
@@ -1061,7 +1103,113 @@
       return li;
     }
 
-    // 渲染视频列表（支持子文件夹分类折叠与搜索关键字过滤）
+    // 将扁平视频列表按 folder 中的 "/" 拆分成多级树形结构
+    function buildFolderTree(videos) {
+      const root = {
+        name: "",
+        path: "",
+        folders: new Map(),
+        videos: [],
+        totalCount: 0,
+        hasProgress: false,
+      };
+
+      videos.forEach((video) => {
+        const hasSaved = getSavedProgress(video.filename) > 0;
+        const folderPath = (video.folder || "").trim();
+        if (!folderPath) {
+          root.videos.push(video);
+          return;
+        }
+
+        const parts = folderPath.split("/").filter(Boolean);
+        let node = root;
+        let currentPath = "";
+        parts.forEach((part) => {
+          currentPath = currentPath ? `${currentPath}/${part}` : part;
+          if (!node.folders.has(part)) {
+            node.folders.set(part, {
+              name: part,
+              path: currentPath,
+              folders: new Map(),
+              videos: [],
+              totalCount: 0,
+              hasProgress: false,
+            });
+          }
+          node = node.folders.get(part);
+          node.totalCount += 1;
+          if (hasSaved) {
+            node.hasProgress = true;
+          }
+        });
+        node.videos.push(video);
+      });
+
+      return root;
+    }
+
+    // 递归创建可折叠的树形目录节点 DOM
+    function createFolderGroupEl(node, autoExpand) {
+      const groupLi = document.createElement("li");
+      groupLi.className = "folder-group";
+      groupLi.dataset.folderPath = node.path;
+      if (!autoExpand && collapsedFolders.has(node.path)) {
+        groupLi.classList.add("collapsed");
+      }
+
+      const headerBtn = document.createElement("button");
+      headerBtn.type = "button";
+      headerBtn.className = "folder-header";
+      headerBtn.innerHTML = `
+        <span class="folder-header-left">
+          <svg class="folder-chevron icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+          <span class="folder-name"></span>
+        </span>
+        <span class="folder-header-right">
+          <span class="folder-count">${node.totalCount}</span>
+        </span>
+      `;
+      headerBtn.querySelector(".folder-name").textContent = node.name;
+
+      if (node.hasProgress) {
+        const right = headerBtn.querySelector(".folder-header-right");
+        const resumeBadge = document.createElement("span");
+        resumeBadge.className = "folder-resume";
+        resumeBadge.textContent = "续播";
+        right.insertBefore(resumeBadge, right.firstChild);
+      }
+
+      headerBtn.addEventListener("click", () => {
+        const isCollapsed = groupLi.classList.toggle("collapsed");
+        if (isCollapsed) {
+          collapsedFolders.add(node.path);
+        } else {
+          collapsedFolders.delete(node.path);
+        }
+      });
+
+      const itemsUl = document.createElement("ul");
+      itemsUl.className = "folder-items";
+
+      node.folders.forEach((childNode) => {
+        itemsUl.appendChild(createFolderGroupEl(childNode, autoExpand));
+      });
+      node.videos.forEach((video) => {
+        itemsUl.appendChild(createVideoItemEl(video));
+      });
+
+      groupLi.appendChild(headerBtn);
+      groupLi.appendChild(itemsUl);
+      return groupLi;
+    }
+
+    // 渲染视频列表（方案 A：多级树形折叠 + 续播提示 + 搜索自动展开）
     function renderVideoList(keyword = "") {
       const q = keyword.trim().toLowerCase();
       const filtered = q
@@ -1099,59 +1247,24 @@
         return;
       }
 
-      // 按所属子文件夹分组（根目录显示为“未分类”）
-      const groups = new Map();
-      filtered.forEach((video) => {
-        const key = video.folder || "";
-        if (!groups.has(key)) {
-          groups.set(key, []);
-        }
-        groups.get(key).push(video);
+      const autoExpand = Boolean(q);
+      const tree = buildFolderTree(filtered);
+
+      tree.folders.forEach((childNode) => {
+        videoListEl.appendChild(createFolderGroupEl(childNode, autoExpand));
       });
 
-      groups.forEach((items, folderKey) => {
-        const groupLi = document.createElement("li");
-        groupLi.className = "folder-group";
-        if (!q && collapsedFolders.has(folderKey)) {
-          groupLi.classList.add("collapsed");
-        }
-
-        const headerBtn = document.createElement("button");
-        headerBtn.type = "button";
-        headerBtn.className = "folder-header";
-        headerBtn.innerHTML = `
-          <span class="folder-header-left">
-            <svg class="folder-chevron icon" viewBox="0 0 24 24" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-            </svg>
-            <span class="folder-name"></span>
-          </span>
-          <span class="folder-count">${items.length}</span>
-        `;
-        headerBtn.querySelector(".folder-name").textContent = folderKey || "未分类";
-
-        headerBtn.addEventListener("click", () => {
-          const isCollapsed = groupLi.classList.toggle("collapsed");
-          if (isCollapsed) {
-            collapsedFolders.add(folderKey);
-          } else {
-            collapsedFolders.delete(folderKey);
-          }
-        });
-
-        const itemsUl = document.createElement("ul");
-        itemsUl.className = "folder-items";
-        items.forEach((video) => {
-          itemsUl.appendChild(createVideoItemEl(video));
-        });
-
-        groupLi.appendChild(headerBtn);
-        groupLi.appendChild(itemsUl);
-        videoListEl.appendChild(groupLi);
-      });
+      if (tree.videos.length > 0) {
+        const uncategorizedNode = {
+          name: "未分类",
+          path: "__uncategorized__",
+          folders: new Map(),
+          videos: tree.videos,
+          totalCount: tree.videos.length,
+          hasProgress: tree.videos.some((v) => getSavedProgress(v.filename) > 0),
+        };
+        videoListEl.appendChild(createFolderGroupEl(uncategorizedNode, autoExpand));
+      }
 
       renderActiveItem();
     }
