@@ -39,9 +39,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       background: var(--bg);
       color: var(--text);
-      height: 100vh;
-      display: flex;
-      overflow: hidden;
+      min-height: 100vh;
     }
 
     .icon {
@@ -55,67 +53,83 @@
       stroke-linejoin: round;
     }
 
-    /* 左侧边栏 */
-    .sidebar {
-      width: 310px;
-      min-width: 250px;
-      background: var(--panel);
-      border-right: 1px solid var(--border);
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= 首页海报墙视图 ================= */
+    .home-view {
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      transition: width 0.2s ease, opacity 0.2s ease;
     }
 
-    body.theater-mode .sidebar {
-      display: none;
-    }
-
-    .sidebar-header {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
+    .home-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 12px;
+      padding: 14px 24px;
+      background: rgba(15, 17, 21, 0.88);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
     }
 
-    .sidebar-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 600;
+    .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--text);
+      margin: 0;
     }
 
-    .sidebar-title .icon {
+    .brand .icon {
+      width: 22px;
+      height: 22px;
       color: var(--accent);
     }
 
-    .refresh-btn {
+    .filter-tabs {
+      display: inline-flex;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .filter-tab {
       background: transparent;
       color: var(--muted);
-      border: 1px solid var(--border);
+      border: none;
       border-radius: 7px;
-      padding: 5px 10px;
-      font-size: 12px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 500;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
-    .refresh-btn:hover {
+    .filter-tab:hover {
       color: var(--text);
-      background: var(--panel-hover);
-      border-color: #3b4458;
     }
 
-    /* 搜索框 */
-    .search-box {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
+    .filter-tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .home-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .search-input-wrap {
@@ -134,8 +148,8 @@
     }
 
     .search-input {
-      width: 100%;
-      background: var(--bg);
+      width: 220px;
+      background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -153,207 +167,189 @@
       border-color: var(--accent);
     }
 
-    /* 视频列表与细长暗色滚动条 */
-    .video-list {
+    .poster-section {
       flex: 1;
-      overflow-y: auto;
-      padding: 8px;
-      margin: 0;
-      list-style: none;
-      scrollbar-width: thin;
-      scrollbar-color: #2f3646 transparent;
-    }
-
-    .video-list::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    .video-list::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    .video-list::-webkit-scrollbar-thumb {
-      background: #2f3646;
-      border-radius: 999px;
-    }
-
-    .video-list::-webkit-scrollbar-thumb:hover {
-      background: #434d63;
-    }
-
-    .video-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 9px;
-      border: 1px solid transparent;
-      cursor: pointer;
-      margin-bottom: 4px;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    .video-item:hover {
-      background: var(--panel-hover);
-    }
-
-    .video-item.active {
-      background: var(--accent-soft);
-      border-color: rgba(59, 130, 246, 0.45);
-    }
-
-    .video-item-icon {
-      margin-top: 2px;
-      color: var(--muted);
-    }
-
-    .video-item.active .video-item-icon {
-      color: var(--accent);
-    }
-
-    .video-item-body {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .video-title {
-      font-size: 14px;
-      font-weight: 500;
-      word-break: break-word;
-      line-height: 1.4;
-    }
-
-    .video-meta {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-
-    .video-progress {
-      display: inline-block;
-      margin-top: 5px;
-      font-size: 11px;
-      color: #60a5fa;
-      background: rgba(59, 130, 246, 0.12);
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
-
-    .folder-group {
-      margin-bottom: 6px;
-    }
-
-    .folder-header {
+      max-width: 1360px;
       width: 100%;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .poster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 20px;
+    }
+
+    .poster-card {
       background: transparent;
       border: none;
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      padding: 0;
       text-align: left;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-
-    .folder-header:hover {
-      background: var(--panel-hover);
       color: var(--text);
-    }
-
-    .folder-header-left {
+      cursor: pointer;
       display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
+      flex-direction: column;
+      gap: 9px;
+      transition: transform 0.18s ease;
     }
 
-    .folder-name {
+    .poster-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .poster-cover {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .poster-card:hover .poster-cover {
+      border-color: rgba(59, 130, 246, 0.6);
+    }
+
+    .poster-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 无封面图时自动生成的暗色质感渐变文字封面 */
+    .poster-fallback {
+      width: 100%;
+      height: 100%;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .poster-fallback::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.14), transparent 55%);
+      pointer-events: none;
+    }
+
+    .poster-fallback-type {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 2px 8px;
+      border-radius: 999px;
+      z-index: 1;
+    }
+
+    .poster-fallback-title {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #fff;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      z-index: 1;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .poster-badge {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #fff;
+      background: rgba(15, 17, 21, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 2px 8px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+      z-index: 2;
+    }
+
+    .poster-resume {
+      position: absolute;
+      left: 9px;
+      bottom: 9px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #fff;
+      background: rgba(59, 130, 246, 0.9);
+      padding: 3px 9px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      z-index: 2;
+    }
+
+    .poster-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .poster-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: -5px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .folder-header-right {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-
-    .folder-resume {
-      font-size: 10px;
-      font-weight: 600;
-      color: #60a5fa;
-      background: rgba(59, 130, 246, 0.16);
-      border: 1px solid rgba(59, 130, 246, 0.32);
-      padding: 1px 6px;
-      border-radius: 999px;
-      line-height: 1.4;
-      flex-shrink: 0;
-    }
-
-    .folder-count {
-      font-size: 11px;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.06);
-      padding: 1px 6px;
-      border-radius: 999px;
-      flex-shrink: 0;
-    }
-
-    .folder-chevron {
-      width: 14px;
-      height: 14px;
-      flex-shrink: 0;
-      transition: transform 0.15s ease;
-    }
-
-    .folder-group.collapsed > .folder-header .folder-chevron {
-      transform: rotate(-90deg);
-    }
-
-    .folder-items {
-      list-style: none;
-      margin: 2px 0 0 11px;
-      padding: 0 0 0 8px;
-      border-left: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .folder-group.collapsed > .folder-items {
-      display: none;
-    }
-
-    .empty-tip {
-      padding: 22px 14px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.6;
+    .empty-state {
       text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+      padding: 80px 20px;
     }
 
-    /* 右侧主播放区 */
-    .main {
-      flex: 1;
+    /* ================= 播放视图 ================= */
+    .player-view {
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 24px 36px;
       display: flex;
       flex-direction: column;
-      padding: 18px 24px;
       gap: 14px;
-      overflow-y: auto;
-      min-width: 0;
     }
 
-    .top-bar {
+    .player-top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      min-height: 32px;
+      min-height: 36px;
+    }
+
+    .player-top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
     }
 
     .now-playing {
@@ -363,27 +359,6 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-
-    .theater-btn {
-      background: var(--panel);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 13px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-    }
-
-    .theater-btn:hover {
-      color: var(--text);
-      background: var(--panel-hover);
-      border-color: #3b4458;
     }
 
     .player-wrap {
@@ -403,8 +378,14 @@
       user-select: none;
     }
 
-    body.theater-mode .player-wrap {
-      max-height: 78vh;
+    .player-wrap video {
+      width: 100%;
+      height: 100%;
+      outline: none;
+      background: #000;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     /* 手势全屏（原生全屏 + iPadOS 降级网页铺满全屏） */
@@ -464,15 +445,19 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+    }
+
+    .gesture-hud.visible {
+      opacity: 1;
     }
 
     .gesture-hud-bar {
       display: none;
-      width: 180px;
+      width: 150px;
       height: 4px;
+      background: rgba(255, 255, 255, 0.2);
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.22);
       overflow: hidden;
     }
 
@@ -483,12 +468,8 @@
     .gesture-hud-fill {
       height: 100%;
       width: 0%;
-      border-radius: 999px;
       background: var(--accent);
-    }
-
-    .gesture-hud.visible {
-      opacity: 1;
+      border-radius: 999px;
     }
 
     .exit-fs-btn {
@@ -513,62 +494,6 @@
       display: inline-flex;
     }
 
-    .player-wrap video {
-      width: 100%;
-      height: 100%;
-      outline: none;
-      background: #000;
-      -webkit-touch-callout: none;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-
-    /* 未选视频时的占位提示 */
-    .player-placeholder {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 20px;
-      text-align: center;
-      pointer-events: none;
-      background: radial-gradient(circle at center, rgba(59, 130, 246, 0.08), transparent 65%);
-      z-index: 5;
-    }
-
-    .player-placeholder.hidden {
-      display: none;
-    }
-
-    .placeholder-icon {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: rgba(232, 236, 243, 0.55);
-    }
-
-    .placeholder-icon svg {
-      width: 28px;
-      height: 28px;
-      margin-left: 3px;
-      fill: currentColor;
-    }
-
-    .placeholder-hint {
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.6;
-      max-width: 420px;
-    }
-
     .boost-badge {
       position: absolute;
       top: 14px;
@@ -591,7 +516,7 @@
       opacity: 1;
     }
 
-    /* 底部控制栏 */
+    /* 控制栏 */
     .controls-bar {
       display: flex;
       flex-wrap: wrap;
@@ -623,7 +548,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
     .btn:hover:not(:disabled) {
@@ -647,8 +572,13 @@
       background: var(--accent-hover);
     }
 
-    .btn.speed.active,
     .btn.toggle-active {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.55);
+      color: #93c5fd;
+    }
+
+    .btn.speed.active {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
@@ -680,22 +610,134 @@
       display: flex;
     }
 
+    /* ================= 季切换 & 数字方格选集面板 ================= */
+    .episode-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .episode-panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .episode-panel-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .episode-panel-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .season-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .season-tab {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .season-tab:hover {
+      color: var(--text);
+      background: var(--panel-hover);
+    }
+
+    .season-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .episode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+      gap: 8px;
+    }
+
+    .episode-btn {
+      position: relative;
+      height: 44px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .episode-btn:hover {
+      background: var(--panel-hover);
+      border-color: #3b4458;
+    }
+
+    .episode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .episode-btn.has-progress::after {
+      content: "";
+      position: absolute;
+      bottom: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #60a5fa;
+    }
+
+    .episode-btn.active.has-progress::after {
+      background: #fff;
+    }
+
     @media (max-width: 768px) {
-      body {
-        flex-direction: column;
-        height: auto;
-        overflow: auto;
+      .home-header {
+        padding: 12px 14px;
       }
 
-      .sidebar {
-        width: 100%;
-        max-height: 280px;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
+      .search-input {
+        width: 160px;
       }
 
-      .main {
-        padding: 14px;
+      .poster-section {
+        padding: 16px 14px;
+      }
+
+      .poster-grid {
+        grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+        gap: 14px;
+      }
+
+      .player-view {
+        padding: 12px 12px 28px;
       }
 
       .speed-menu {
@@ -706,64 +748,65 @@
   </style>
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="sidebar-header">
-      <h1 class="sidebar-title">
+  <!-- 首页：海报墙 -->
+  <section id="homeView" class="home-view">
+    <header class="home-header">
+      <h1 class="brand">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="2" y="4" width="20" height="16" rx="2" />
           <polygon points="10,9 15,12 10,15" fill="currentColor" stroke="none" />
         </svg>
         私人影院
       </h1>
-      <button id="refreshBtn" class="refresh-btn" type="button">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <polyline points="23 4 23 10 17 10" />
-          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-        </svg>
-        <span>刷新</span>
-      </button>
-    </div>
 
-    <div class="search-box">
-      <div class="search-input-wrap">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input id="searchInput" class="search-input" type="search" placeholder="搜索视频名称..." autocomplete="off" />
+      <div class="filter-tabs" role="tablist" aria-label="类型筛选">
+        <button class="filter-tab active" type="button" data-filter="all">全部</button>
+        <button class="filter-tab" type="button" data-filter="movie">电影</button>
+        <button class="filter-tab" type="button" data-filter="series">剧集</button>
       </div>
-    </div>
 
-    <ul id="videoList" class="video-list"></ul>
-  </aside>
+      <div class="home-actions">
+        <div class="search-input-wrap">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input id="searchInput" class="search-input" type="search" placeholder="搜索电影或剧集..." autocomplete="off" />
+        </div>
+        <button id="refreshBtn" class="btn" type="button" title="刷新视频列表">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10" />
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+          </svg>
+          <span>刷新</span>
+        </button>
+      </div>
+    </header>
 
-  <main class="main">
-    <div class="top-bar">
-      <div id="nowPlaying" class="now-playing">请选择左侧视频开始播放</div>
-      <button id="theaterBtn" class="theater-btn" type="button">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <line x1="9" y1="4" x2="9" y2="20" />
-        </svg>
-        <span id="theaterBtnText">收起列表</span>
-      </button>
+    <main class="poster-section">
+      <div id="posterGrid" class="poster-grid"></div>
+      <div id="emptyState" class="empty-state hidden"></div>
+    </main>
+  </section>
+
+  <!-- 播放视图 -->
+  <section id="playerView" class="player-view hidden">
+    <div class="player-top-bar">
+      <div class="player-top-left">
+        <button id="backHomeBtn" class="btn" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          <span>返回海报墙</span>
+        </button>
+        <div id="nowPlaying" class="now-playing">正在播放</div>
+      </div>
     </div>
 
     <div id="playerWrap" class="player-wrap">
-      <div id="playerPlaceholder" class="player-placeholder">
-        <div class="placeholder-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <polygon points="7,4 20,12 7,20" />
-          </svg>
-        </div>
-        <div class="placeholder-hint">
-          点击左侧视频开始播放 · 支持空格暂停 / ←→快进退 / F全屏
-        </div>
-      </div>
-
       <div id="brightnessOverlay" class="brightness-overlay"></div>
       <div id="gestureHud" class="gesture-hud">
-        <div id="gestureHudText"></div>
+        <span id="gestureHudText"></span>
         <div id="gestureHudBar" class="gesture-hud-bar">
           <div id="gestureHudFill" class="gesture-hud-fill"></div>
         </div>
@@ -854,20 +897,40 @@
         </div>
       </div>
     </div>
-  </main>
+
+    <!-- 剧集选集面板（季切换 Tab + 数字方格选集按钮） -->
+    <div id="episodePanel" class="episode-panel hidden">
+      <div class="episode-panel-header">
+        <div>
+          <div id="episodePanelTitle" class="episode-panel-title">选集</div>
+          <div id="episodePanelSubtitle" class="episode-panel-subtitle"></div>
+        </div>
+        <div id="seasonTabs" class="season-tabs"></div>
+      </div>
+      <div id="episodeGrid" class="episode-grid"></div>
+    </div>
+  </section>
 
   <script>
-    // 1. 获取页面上的各个交互元素
-    const videoListEl = document.getElementById("videoList");
-    const refreshBtn = document.getElementById("refreshBtn");
+    // 1. DOM 元素引用
+    const homeView = document.getElementById("homeView");
+    const playerView = document.getElementById("playerView");
+    const posterGrid = document.getElementById("posterGrid");
+    const emptyState = document.getElementById("emptyState");
+    const filterTabs = Array.from(document.querySelectorAll(".filter-tab"));
     const searchInput = document.getElementById("searchInput");
-    const theaterBtn = document.getElementById("theaterBtn");
-    const theaterBtnText = document.getElementById("theaterBtnText");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const backHomeBtn = document.getElementById("backHomeBtn");
+    const nowPlayingEl = document.getElementById("nowPlaying");
     const playerWrap = document.getElementById("playerWrap");
-    const playerPlaceholder = document.getElementById("playerPlaceholder");
+    const brightnessOverlay = document.getElementById("brightnessOverlay");
+    const gestureHud = document.getElementById("gestureHud");
+    const gestureHudText = document.getElementById("gestureHudText");
+    const gestureHudBar = document.getElementById("gestureHudBar");
+    const gestureHudFill = document.getElementById("gestureHudFill");
+    const exitFsBtn = document.getElementById("exitFsBtn");
     const boostBadge = document.getElementById("boostBadge");
     const player = document.getElementById("player");
-    const nowPlayingEl = document.getElementById("nowPlaying");
     const rewindBtn = document.getElementById("rewindBtn");
     const playPauseBtn = document.getElementById("playPauseBtn");
     const playPauseIcon = document.getElementById("playPauseIcon");
@@ -877,41 +940,40 @@
     const pipBtnText = document.getElementById("pipBtnText");
     const loopBtn = document.getElementById("loopBtn");
     const gestureFsBtn = document.getElementById("gestureFsBtn");
-    const exitFsBtn = document.getElementById("exitFsBtn");
-    const brightnessOverlay = document.getElementById("brightnessOverlay");
-    const gestureHud = document.getElementById("gestureHud");
-    const gestureHudText = document.getElementById("gestureHudText");
-    const gestureHudBar = document.getElementById("gestureHudBar");
-    const gestureHudFill = document.getElementById("gestureHudFill");
     const speedPicker = document.getElementById("speedPicker");
     const speedToggleBtn = document.getElementById("speedToggleBtn");
     const speedToggleText = document.getElementById("speedToggleText");
     const speedButtons = Array.from(document.querySelectorAll(".btn.speed"));
-
-    let videoListData = [];     // 保存后端返回的完整视频列表（用于搜索过滤与自动连播）
-    let currentFilename = null; // 记录当前正在播放的视频相对路径
-    let currentRate = 1;        // 记录当前选中的倍速（默认 1.0x）
-    let lastSaveTs = 0;         // 节流时间戳：避免每秒多次写入 localStorage
-    const collapsedFolders = new Set(); // 记录被用户折叠的子文件夹名称
+    const episodePanel = document.getElementById("episodePanel");
+    const episodePanelTitle = document.getElementById("episodePanelTitle");
+    const episodePanelSubtitle = document.getElementById("episodePanelSubtitle");
+    const seasonTabs = document.getElementById("seasonTabs");
+    const episodeGrid = document.getElementById("episodeGrid");
 
     const PROGRESS_PREFIX = "video_progress:";
-    const LONG_PRESS_MS = 350;  // 手机端长按触发临时加速的阈值（毫秒）
-    const LONG_PRESS_RATE = 2;  // 长按时的临时倍速
+    const LONG_PRESS_MS = 350;
+    const LONG_PRESS_RATE = 2;
+    const SEASON_RE = /^(s\d+|season\s*\d+|第.{1,4}季)$/i;
 
-    // 把字节数转换成易读的 KB / MB / GB
-    function formatSize(bytes) {
-      if (bytes < 1024) return `${bytes} B`;
-      const units = ["KB", "MB", "GB"];
-      let value = bytes / 1024;
-      let idx = 0;
-      while (value >= 1024 && idx < units.length - 1) {
-        value /= 1024;
-        idx += 1;
-      }
-      return `${value.toFixed(1)} ${units[idx]}`;
-    }
+    // 自动渐变封面配色库（暗色电影质感）
+    const GRADIENTS = [
+      "linear-gradient(155deg, #1d3557 0%, #0f172a 100%)",
+      "linear-gradient(155deg, #3b1f47 0%, #111827 100%)",
+      "linear-gradient(155deg, #1e3a3a 0%, #0f1419 100%)",
+      "linear-gradient(155deg, #4a2c2a 0%, #141218 100%)",
+      "linear-gradient(155deg, #27324d 0%, #0f111a 100%)",
+      "linear-gradient(155deg, #1f3d2b 0%, #0e1512 100%)",
+    ];
 
-    // 把秒数格式化为 MM:SS（超过 1 小时则显示 H:MM:SS）
+    let videoListData = [];
+    let catalogItems = [];     // 归类后的电影与剧集卡片列表
+    let activeFilter = "all";  // all | movie | series
+    let currentCard = null;    // 当前打开的电影或剧集卡片
+    let currentSeasonKey = null;
+    let currentFilename = null;
+    let currentRate = 1;
+    let lastSaveTs = 0;
+
     function formatDuration(totalSeconds) {
       const sec = Math.max(0, Math.floor(totalSeconds));
       const hours = Math.floor(sec / 3600);
@@ -922,7 +984,14 @@
       return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
     }
 
-    // 读取某个视频上次保存的播放秒数（断点续播）
+    function getGradientForTitle(title) {
+      let hash = 0;
+      for (let i = 0; i < title.length; i += 1) {
+        hash = (hash * 31 + title.charCodeAt(i)) >>> 0;
+      }
+      return GRADIENTS[hash % GRADIENTS.length];
+    }
+
     function getSavedProgress(filename) {
       if (!filename) return 0;
       try {
@@ -934,64 +1003,343 @@
       }
     }
 
-    // 更新左侧列表里对应视频的「上次看到 MM:SS」徽标
-    function updateItemProgressBadge(filename, seconds) {
-      const items = videoListEl.querySelectorAll(".video-item");
-      items.forEach((item) => {
-        if (item.dataset.filename !== filename) return;
-        const body = item.querySelector(".video-item-body");
-        if (!body) return;
-
-        let badge = body.querySelector(".video-progress");
-        const sec = Math.floor(seconds);
-        if (sec > 0) {
-          if (!badge) {
-            badge = document.createElement("div");
-            badge.className = "video-progress";
-            body.appendChild(badge);
-          }
-          badge.textContent = `上次看到 ${formatDuration(sec)}`;
-        } else if (badge) {
-          badge.remove();
-        }
-      });
-    }
-
-    // 同步刷新各级目录的「续播」徽标
-    function updateFolderResumeBadges() {
-      const groups = videoListEl.querySelectorAll(".folder-group");
-      groups.forEach((groupLi) => {
-        const right = groupLi.querySelector(":scope > .folder-header .folder-header-right");
-        if (!right) return;
-        const hasProgress = Boolean(groupLi.querySelector(".video-progress"));
-        let resumeBadge = right.querySelector(".folder-resume");
-        if (hasProgress) {
-          if (!resumeBadge) {
-            resumeBadge = document.createElement("span");
-            resumeBadge.className = "folder-resume";
-            resumeBadge.textContent = "续播";
-            right.insertBefore(resumeBadge, right.firstChild);
-          }
-        } else if (resumeBadge) {
-          resumeBadge.remove();
-        }
-      });
-    }
-
-    // 保存当前视频的播放秒数到浏览器 localStorage，并同步更新左侧列表与目录「续播」显示
     function saveProgress(filename, seconds) {
       if (!filename || !Number.isFinite(seconds)) return;
       const sec = Math.floor(seconds);
       try {
         localStorage.setItem(`${PROGRESS_PREFIX}${filename}`, String(sec));
       } catch {
-        // 忽略隐私模式等导致的存储失败
+        // 忽略隐私模式等存储限制
       }
-      updateItemProgressBadge(filename, sec);
-      updateFolderResumeBadges();
+      refreshEpisodeProgressDots();
     }
 
-    // 根据播放器当前的暂停/播放状态，同步修改按钮图标与文字
+    // 2. 将后端扁平视频列表归类为「单部电影」和「剧集（按季分组）」
+    function buildCatalog(videos) {
+      const folderGroups = new Map();
+      const movies = [];
+
+      videos.forEach((video) => {
+        const folderPath = (video.folder || "").trim();
+        if (!folderPath) {
+          movies.push({
+            id: `movie:${video.filename}`,
+            type: "movie",
+            title: video.name,
+            sourceLabel: "未分类",
+            coverUrl: video.cover_url || "",
+            videos: [video],
+            seasons: new Map(),
+          });
+          return;
+        }
+
+        const parts = folderPath.split("/").filter(Boolean);
+        const lastPart = parts[parts.length - 1];
+        const hasSeasonFolder = SEASON_RE.test(lastPart) && parts.length >= 2;
+        const seriesPath = hasSeasonFolder ? parts.slice(0, -1).join("/") : folderPath;
+        const seasonName = hasSeasonFolder ? lastPart.toUpperCase() : "正片";
+
+        if (!folderGroups.has(seriesPath)) {
+          const seriesParts = seriesPath.split("/");
+          folderGroups.set(seriesPath, {
+            seriesPath,
+            title: seriesParts[seriesParts.length - 1],
+            sourceLabel: seriesParts.length > 1 ? seriesParts.slice(0, -1).join(" / ") : "",
+            coverUrl: "",
+            hasSeasonFolder: false,
+            videos: [],
+            seasons: new Map(),
+          });
+        }
+
+        const group = folderGroups.get(seriesPath);
+        if (hasSeasonFolder) group.hasSeasonFolder = true;
+        if (!group.coverUrl && video.cover_url) group.coverUrl = video.cover_url;
+        group.videos.push(video);
+
+        if (!group.seasons.has(seasonName)) {
+          group.seasons.set(seasonName, []);
+        }
+        group.seasons.get(seasonName).push(video);
+      });
+
+      const items = [...movies];
+      folderGroups.forEach((group) => {
+        if (group.videos.length === 1 && !group.hasSeasonFolder) {
+          const v = group.videos[0];
+          items.push({
+            id: `movie:${v.filename}`,
+            type: "movie",
+            title: v.name,
+            sourceLabel: group.seriesPath,
+            coverUrl: v.cover_url || group.coverUrl,
+            videos: [v],
+            seasons: new Map(),
+          });
+        } else {
+          items.push({
+            id: `series:${group.seriesPath}`,
+            type: "series",
+            title: group.title,
+            sourceLabel: group.sourceLabel || group.seriesPath,
+            coverUrl: group.coverUrl,
+            videos: group.videos,
+            seasons: group.seasons,
+          });
+        }
+      });
+
+      return items;
+    }
+
+    function getResumeInfo(card) {
+      if (card.type === "movie") {
+        const sec = getSavedProgress(card.videos[0].filename);
+        return sec > 0 ? { video: card.videos[0], seasonKey: null, epIndex: 0, seconds: sec, label: `继续观看 ${formatDuration(sec)}` } : null;
+      }
+
+      for (const [seasonKey, eps] of card.seasons.entries()) {
+        for (let i = 0; i < eps.length; i += 1) {
+          const sec = getSavedProgress(eps[i].filename);
+          if (sec > 0) {
+            const epNum = String(i + 1).padStart(2, "0");
+            const prefix = card.seasons.size > 1 ? `${seasonKey} ` : "";
+            return {
+              video: eps[i],
+              seasonKey,
+              epIndex: i,
+              seconds: sec,
+              label: `继续观看 ${prefix}E${epNum}`,
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    function createPosterCoverEl(card) {
+      const cover = document.createElement("div");
+      cover.className = "poster-cover";
+
+      const buildFallback = () => {
+        const fb = document.createElement("div");
+        fb.className = "poster-fallback";
+        fb.style.background = getGradientForTitle(card.title);
+        const typeEl = document.createElement("span");
+        typeEl.className = "poster-fallback-type";
+        typeEl.textContent = card.type === "series" ? "剧集" : "电影";
+        const titleEl = document.createElement("div");
+        titleEl.className = "poster-fallback-title";
+        titleEl.textContent = card.title;
+        fb.appendChild(typeEl);
+        fb.appendChild(titleEl);
+        return fb;
+      };
+
+      if (card.coverUrl) {
+        const img = document.createElement("img");
+        img.src = card.coverUrl;
+        img.alt = card.title;
+        img.loading = "lazy";
+        img.onerror = () => {
+          img.replaceWith(buildFallback());
+        };
+        cover.appendChild(img);
+      } else {
+        cover.appendChild(buildFallback());
+      }
+
+      const badge = document.createElement("span");
+      badge.className = "poster-badge";
+      if (card.type === "series") {
+        badge.textContent =
+          card.seasons.size > 1
+            ? `${card.seasons.size}季 · ${card.videos.length}集`
+            : `${card.videos.length}集`;
+      } else {
+        badge.textContent = "电影";
+      }
+      cover.appendChild(badge);
+
+      const resume = getResumeInfo(card);
+      if (resume) {
+        const resumeBadge = document.createElement("span");
+        resumeBadge.className = "poster-resume";
+        resumeBadge.textContent = resume.label;
+        cover.appendChild(resumeBadge);
+      }
+
+      return cover;
+    }
+
+    function renderPosterWall() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = catalogItems.filter((card) => {
+        if (activeFilter !== "all" && card.type !== activeFilter) return false;
+        if (!q) return true;
+        return (
+          card.title.toLowerCase().includes(q) ||
+          card.sourceLabel.toLowerCase().includes(q) ||
+          card.videos.some((v) => v.name.toLowerCase().includes(q) || v.filename.toLowerCase().includes(q))
+        );
+      });
+
+      posterGrid.innerHTML = "";
+      if (catalogItems.length === 0) {
+        emptyState.innerHTML = `暂无 .mp4 视频。<br />请将视频放入 <code>videos/</code> 文件夹或配置 <code>extra_dirs.txt</code>，然后点击「刷新」。`;
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      if (filtered.length === 0) {
+        emptyState.textContent = `没有找到匹配「${searchInput.value.trim()}」的影片`;
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      filtered.forEach((card) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "poster-card";
+
+        const title = document.createElement("div");
+        title.className = "poster-title";
+        title.textContent = card.title;
+
+        const meta = document.createElement("div");
+        meta.className = "poster-meta";
+        meta.textContent = card.sourceLabel || (card.type === "series" ? "剧集" : "电影");
+
+        btn.appendChild(createPosterCoverEl(card));
+        btn.appendChild(title);
+        btn.appendChild(meta);
+        btn.addEventListener("click", () => openCard(card));
+        posterGrid.appendChild(btn);
+      });
+    }
+
+    // 3. 打开电影或剧集进入播放视图
+    function openCard(card) {
+      currentCard = card;
+      homeView.classList.add("hidden");
+      playerView.classList.remove("hidden");
+      window.scrollTo({ top: 0 });
+
+      const resume = getResumeInfo(card);
+      if (card.type === "movie") {
+        episodePanel.classList.add("hidden");
+        currentSeasonKey = null;
+        playVideo(card.videos[0]);
+        return;
+      }
+
+      episodePanel.classList.remove("hidden");
+      episodePanelTitle.textContent = `${card.title} · 选集`;
+      const seasonKeys = Array.from(card.seasons.keys());
+      currentSeasonKey = resume && resume.seasonKey ? resume.seasonKey : seasonKeys[0];
+      const startVideo = resume ? resume.video : card.seasons.get(currentSeasonKey)[0];
+      renderSeasonTabs();
+      renderEpisodeGrid();
+      playVideo(startVideo);
+    }
+
+    function returnToHome() {
+      if (currentFilename && player.currentTime > 0) {
+        saveProgress(currentFilename, player.currentTime);
+      }
+      exitGestureFullscreen();
+      player.pause();
+      playerView.classList.add("hidden");
+      homeView.classList.remove("hidden");
+      document.title = "私人影院";
+      renderPosterWall();
+    }
+
+    function renderSeasonTabs() {
+      seasonTabs.innerHTML = "";
+      if (!currentCard || currentCard.type !== "series") return;
+      if (currentCard.seasons.size <= 1) return;
+
+      currentCard.seasons.forEach((_, seasonKey) => {
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = "season-tab";
+        tab.classList.toggle("active", seasonKey === currentSeasonKey);
+        tab.textContent = seasonKey;
+        tab.addEventListener("click", () => {
+          currentSeasonKey = seasonKey;
+          renderSeasonTabs();
+          renderEpisodeGrid();
+        });
+        seasonTabs.appendChild(tab);
+      });
+    }
+
+    function renderEpisodeGrid() {
+      episodeGrid.innerHTML = "";
+      if (!currentCard || currentCard.type !== "series") return;
+      const eps = currentCard.seasons.get(currentSeasonKey) || [];
+
+      eps.forEach((video, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "episode-btn";
+        btn.dataset.filename = video.filename;
+        btn.title = video.name;
+        btn.textContent = String(idx + 1).padStart(2, "0");
+        if (video.filename === currentFilename) {
+          btn.classList.add("active");
+          episodePanelSubtitle.textContent = `当前：${video.name}`;
+        }
+        if (getSavedProgress(video.filename) > 0) {
+          btn.classList.add("has-progress");
+        }
+        btn.addEventListener("click", () => {
+          playVideo(video);
+          renderEpisodeGrid();
+        });
+        episodeGrid.appendChild(btn);
+      });
+    }
+
+    function refreshEpisodeProgressDots() {
+      const buttons = episodeGrid.querySelectorAll(".episode-btn");
+      buttons.forEach((btn) => {
+        const has = getSavedProgress(btn.dataset.filename) > 0;
+        btn.classList.toggle("has-progress", has);
+      });
+    }
+
+    function playVideo(video) {
+      if (currentFilename && player.currentTime > 0 && currentFilename !== video.filename) {
+        saveProgress(currentFilename, player.currentTime);
+      }
+
+      currentFilename = video.filename;
+      nowPlayingEl.textContent = video.name;
+      document.title = `正在播放 - ${video.name}`;
+      episodePanelSubtitle.textContent = `当前：${video.name}`;
+
+      const encodedPath = video.filename.split("/").map(encodeURIComponent).join("/");
+      player.src = `/api/videos/${encodedPath}`;
+      player.playbackRate = currentRate;
+      setControlsEnabled(true);
+
+      player.play().catch(() => {
+        // 忽略浏览器自动播放拦截
+      });
+
+      if (currentCard && currentCard.type === "series") {
+        // 同步高亮选集方格
+        episodeGrid.querySelectorAll(".episode-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.filename === currentFilename);
+        });
+      }
+    }
+
+    // 4. 播放控制与 UI 同步
     function updatePlayPauseLabel() {
       if (player.paused) {
         playPauseText.textContent = "播放";
@@ -1002,7 +1350,6 @@
       }
     }
 
-    // 没选视频时禁用控制按钮，选中后再启用
     function setControlsEnabled(enabled) {
       rewindBtn.disabled = !enabled;
       playPauseBtn.disabled = !enabled;
@@ -1011,7 +1358,6 @@
       gestureFsBtn.disabled = !enabled;
     }
 
-    // 切换播放倍速，高亮对应档位并更新主按钮文字
     function applyPlaybackRate(rate) {
       currentRate = rate;
       player.playbackRate = rate;
@@ -1019,270 +1365,11 @@
       speedButtons.forEach((btn) => {
         const isActive = Number(btn.dataset.rate) === rate;
         btn.classList.toggle("active", isActive);
-        if (isActive) {
-          activeLabel = btn.textContent.trim();
-        }
+        if (isActive) activeLabel = btn.textContent.trim();
       });
       speedToggleText.textContent = `倍速 ${activeLabel}`;
     }
 
-    // 2. 核心动作：点击左侧列表中的某个视频时触发
-    function selectVideo(video) {
-      if (currentFilename && player.currentTime > 0) {
-        saveProgress(currentFilename, player.currentTime);
-      }
-
-      currentFilename = video.filename;
-      nowPlayingEl.textContent = `正在播放: ${video.name}`;
-      document.title = `正在播放 - ${video.name}`;
-      playerPlaceholder.classList.add("hidden");
-
-      // 把视频相对路径按 "/" 分段编码后赋给 <video> 的 src，支持子文件夹视频流
-      const encodedPath = video.filename.split("/").map(encodeURIComponent).join("/");
-      player.src = `/api/videos/${encodedPath}`;
-      player.playbackRate = currentRate;
-      setControlsEnabled(true);
-
-      player.play().catch(() => {
-        // 如果浏览器拦截了自动播放，忽略报错，等用户手动点播放即可
-      });
-      renderActiveItem();
-    }
-
-    // 高亮当前正在播放的列表项
-    function renderActiveItem() {
-      const items = videoListEl.querySelectorAll(".video-item");
-      items.forEach((item) => {
-        item.classList.toggle("active", item.dataset.filename === currentFilename);
-      });
-    }
-
-    // 创建单条视频列表项
-    function createVideoItemEl(video) {
-      const li = document.createElement("li");
-      li.className = "video-item";
-      li.dataset.filename = video.filename;
-
-      // 线性 SVG 播放图标
-      const iconWrap = document.createElement("span");
-      iconWrap.className = "video-item-icon";
-      iconWrap.innerHTML = `
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none" />
-        </svg>
-      `;
-
-      const body = document.createElement("div");
-      body.className = "video-item-body";
-
-      const title = document.createElement("div");
-      title.className = "video-title";
-      title.textContent = video.name;
-
-      const meta = document.createElement("div");
-      meta.className = "video-meta";
-      const displayName = video.filename.split("/").pop();
-      meta.textContent = `${displayName} · ${formatSize(video.size)}`;
-
-      body.appendChild(title);
-      body.appendChild(meta);
-
-      // 若有历史播放进度，显示「上次看到 MM:SS」
-      const saved = getSavedProgress(video.filename);
-      if (saved > 0) {
-        const progressEl = document.createElement("div");
-        progressEl.className = "video-progress";
-        progressEl.textContent = `上次看到 ${formatDuration(saved)}`;
-        body.appendChild(progressEl);
-      }
-
-      li.appendChild(iconWrap);
-      li.appendChild(body);
-      li.addEventListener("click", () => selectVideo(video));
-      return li;
-    }
-
-    // 将扁平视频列表按 folder 中的 "/" 拆分成多级树形结构
-    function buildFolderTree(videos) {
-      const root = {
-        name: "",
-        path: "",
-        folders: new Map(),
-        videos: [],
-        totalCount: 0,
-        hasProgress: false,
-      };
-
-      videos.forEach((video) => {
-        const hasSaved = getSavedProgress(video.filename) > 0;
-        const folderPath = (video.folder || "").trim();
-        if (!folderPath) {
-          root.videos.push(video);
-          return;
-        }
-
-        const parts = folderPath.split("/").filter(Boolean);
-        let node = root;
-        let currentPath = "";
-        parts.forEach((part) => {
-          currentPath = currentPath ? `${currentPath}/${part}` : part;
-          if (!node.folders.has(part)) {
-            node.folders.set(part, {
-              name: part,
-              path: currentPath,
-              folders: new Map(),
-              videos: [],
-              totalCount: 0,
-              hasProgress: false,
-            });
-          }
-          node = node.folders.get(part);
-          node.totalCount += 1;
-          if (hasSaved) {
-            node.hasProgress = true;
-          }
-        });
-        node.videos.push(video);
-      });
-
-      return root;
-    }
-
-    // 递归创建可折叠的树形目录节点 DOM
-    function createFolderGroupEl(node, autoExpand) {
-      const groupLi = document.createElement("li");
-      groupLi.className = "folder-group";
-      groupLi.dataset.folderPath = node.path;
-      if (!autoExpand && collapsedFolders.has(node.path)) {
-        groupLi.classList.add("collapsed");
-      }
-
-      const headerBtn = document.createElement("button");
-      headerBtn.type = "button";
-      headerBtn.className = "folder-header";
-      headerBtn.innerHTML = `
-        <span class="folder-header-left">
-          <svg class="folder-chevron icon" viewBox="0 0 24 24" aria-hidden="true">
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-          </svg>
-          <span class="folder-name"></span>
-        </span>
-        <span class="folder-header-right">
-          <span class="folder-count">${node.totalCount}</span>
-        </span>
-      `;
-      headerBtn.querySelector(".folder-name").textContent = node.name;
-
-      if (node.hasProgress) {
-        const right = headerBtn.querySelector(".folder-header-right");
-        const resumeBadge = document.createElement("span");
-        resumeBadge.className = "folder-resume";
-        resumeBadge.textContent = "续播";
-        right.insertBefore(resumeBadge, right.firstChild);
-      }
-
-      headerBtn.addEventListener("click", () => {
-        const isCollapsed = groupLi.classList.toggle("collapsed");
-        if (isCollapsed) {
-          collapsedFolders.add(node.path);
-        } else {
-          collapsedFolders.delete(node.path);
-        }
-      });
-
-      const itemsUl = document.createElement("ul");
-      itemsUl.className = "folder-items";
-
-      node.folders.forEach((childNode) => {
-        itemsUl.appendChild(createFolderGroupEl(childNode, autoExpand));
-      });
-      node.videos.forEach((video) => {
-        itemsUl.appendChild(createVideoItemEl(video));
-      });
-
-      groupLi.appendChild(headerBtn);
-      groupLi.appendChild(itemsUl);
-      return groupLi;
-    }
-
-    // 渲染视频列表（方案 A：多级树形折叠 + 续播提示 + 搜索自动展开）
-    function renderVideoList(keyword = "") {
-      const q = keyword.trim().toLowerCase();
-      const filtered = q
-        ? videoListData.filter(
-            (v) =>
-              v.name.toLowerCase().includes(q) ||
-              v.filename.toLowerCase().includes(q) ||
-              (v.folder && v.folder.toLowerCase().includes(q))
-          )
-        : videoListData;
-
-      videoListEl.innerHTML = "";
-
-      if (videoListData.length === 0) {
-        videoListEl.innerHTML = `
-          <li class="empty-tip">
-            暂无 .mp4 视频。<br />
-            请将测试视频放入项目下的 <code>videos/</code> 文件夹，然后点击「刷新」。
-          </li>
-        `;
-        return;
-      }
-
-      if (filtered.length === 0) {
-        videoListEl.innerHTML = `<li class="empty-tip">没有找到匹配「${keyword.trim()}」的视频</li>`;
-        return;
-      }
-
-      const hasSubfolders = filtered.some((v) => v.folder);
-      if (!hasSubfolders) {
-        filtered.forEach((video) => {
-          videoListEl.appendChild(createVideoItemEl(video));
-        });
-        renderActiveItem();
-        return;
-      }
-
-      const autoExpand = Boolean(q);
-      const tree = buildFolderTree(filtered);
-
-      tree.folders.forEach((childNode) => {
-        videoListEl.appendChild(createFolderGroupEl(childNode, autoExpand));
-      });
-
-      if (tree.videos.length > 0) {
-        const uncategorizedNode = {
-          name: "未分类",
-          path: "__uncategorized__",
-          folders: new Map(),
-          videos: tree.videos,
-          totalCount: tree.videos.length,
-          hasProgress: tree.videos.some((v) => getSavedProgress(v.filename) > 0),
-        };
-        videoListEl.appendChild(createFolderGroupEl(uncategorizedNode, autoExpand));
-      }
-
-      renderActiveItem();
-    }
-
-    // 3. 页面加载或点击“刷新”时，向后端 /api/videos 请求视频列表
-    async function loadVideos() {
-      try {
-        const res = await fetch("/api/videos");
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        videoListData = data.videos || [];
-        renderVideoList(searchInput.value);
-      } catch (err) {
-        videoListEl.innerHTML = `<li class="empty-tip">加载视频列表失败: ${err.message}</li>`;
-      }
-    }
-
-    // 4. 控制栏按钮与剧场模式
     function togglePlayPause() {
       if (!player.src) return;
       if (player.paused) {
@@ -1298,22 +1385,17 @@
       player.currentTime = Math.min(duration, Math.max(0, player.currentTime + deltaSeconds));
     }
 
+    backHomeBtn.addEventListener("click", returnToHome);
     rewindBtn.addEventListener("click", () => seekBy(-5));
     forwardBtn.addEventListener("click", () => seekBy(5));
     playPauseBtn.addEventListener("click", togglePlayPause);
 
-    // 剧场模式：收起 / 展开左侧边栏
-    theaterBtn.addEventListener("click", () => {
-      const isTheater = document.body.classList.toggle("theater-mode");
-      theaterBtnText.textContent = isTheater ? "展开列表" : "收起列表";
+    loopBtn.addEventListener("click", () => {
+      player.loop = !player.loop;
+      loopBtn.classList.toggle("toggle-active", player.loop);
+      loopBtn.setAttribute("aria-pressed", String(player.loop));
     });
 
-    // 搜索框实时过滤
-    searchInput.addEventListener("input", () => {
-      renderVideoList(searchInput.value);
-    });
-
-    // 画中画（Picture-in-Picture）按钮逻辑
     pipBtn.addEventListener("click", async () => {
       if (!player.src || !document.pictureInPictureEnabled) return;
       try {
@@ -1322,9 +1404,7 @@
         } else {
           await player.requestPictureInPicture();
         }
-      } catch {
-        // 忽略浏览器拒绝进入画中画的异常
-      }
+      } catch {}
     });
 
     player.addEventListener("enterpictureinpicture", () => {
@@ -1334,14 +1414,6 @@
       pipBtnText.textContent = "画中画";
     });
 
-    // 单集循环开关：开启后 <video> 原生循环播放当前视频，不触发自动切下一集
-    loopBtn.addEventListener("click", () => {
-      player.loop = !player.loop;
-      loopBtn.classList.toggle("toggle-active", player.loop);
-      loopBtn.setAttribute("aria-pressed", String(player.loop));
-    });
-
-    // 折叠/弹出倍速面板交互：点击主按钮切换展开，选完或点击空白处自动收起
     speedToggleBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       speedPicker.classList.toggle("open");
@@ -1360,7 +1432,18 @@
       }
     });
 
-    // 5. 断点续播：加载完视频元数据后，恢复上次保存的进度并同步倍速
+    filterTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        activeFilter = tab.dataset.filter;
+        filterTabs.forEach((t) => t.classList.toggle("active", t === tab));
+        renderPosterWall();
+      });
+    });
+
+    searchInput.addEventListener("input", renderPosterWall);
+    refreshBtn.addEventListener("click", loadVideos);
+
+    // 5. 断点续播 & 自动连播下一集
     player.addEventListener("loadedmetadata", () => {
       player.playbackRate = currentRate;
       const saved = getSavedProgress(currentFilename);
@@ -1369,7 +1452,6 @@
       }
     });
 
-    // 播放过程中每 2 秒自动保存一次当前进度
     player.addEventListener("timeupdate", () => {
       if (!currentFilename) return;
       const now = Date.now();
@@ -1387,30 +1469,39 @@
     });
     player.addEventListener("play", updatePlayPauseLabel);
 
-    // 6. 自动连播下一集：当前视频播放结束时重置进度，并自动切到下一个视频
     player.addEventListener("ended", () => {
-      if (!currentFilename) return;
+      if (!currentFilename || player.loop) return;
       saveProgress(currentFilename, 0);
-      const currentIdx = videoListData.findIndex((v) => v.filename === currentFilename);
-      if (currentIdx !== -1 && currentIdx + 1 < videoListData.length) {
-        selectVideo(videoListData[currentIdx + 1]);
+      if (!currentCard || currentCard.type !== "series") return;
+      const list = currentCard.videos;
+      const idx = list.findIndex((v) => v.filename === currentFilename);
+      if (idx !== -1 && idx + 1 < list.length) {
+        const nextVideo = list[idx + 1];
+        for (const [sKey, eps] of currentCard.seasons.entries()) {
+          if (eps.some((e) => e.filename === nextVideo.filename)) {
+            currentSeasonKey = sKey;
+            break;
+          }
+        }
+        renderSeasonTabs();
+        renderEpisodeGrid();
+        playVideo(nextVideo);
       }
     });
 
-    // 关闭或刷新页面前，再存一次最新进度
     window.addEventListener("beforeunload", () => {
       if (currentFilename && player.currentTime > 0) {
         saveProgress(currentFilename, player.currentTime);
       }
     });
 
-    // 7. 键盘快捷键：空格暂停/播放、←/→ 快退/快进 5 秒、↑/↓ 调音量、F 全屏（捕获阶段拦截，避免与 <video> 原生快捷键叠加）
+    // 6. 键盘快捷键（捕获阶段拦截，避免与 <video> 原生快捷键叠加）
     document.addEventListener("keydown", (e) => {
       const tag = e.target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || e.ctrlKey || e.metaKey || e.altKey) {
         return;
       }
-      if (!player.src) return;
+      if (playerView.classList.contains("hidden") || !player.src) return;
 
       let handled = true;
       if (e.code === "Space") {
@@ -1441,16 +1532,15 @@
       }
     }, { capture: true });
 
-    // 8. 手势全屏 + 手机端长按 2x 加速 + 全屏滑动手势（左右快进退 / 上下音量或亮度）
+    // 7. 手势全屏 + 手机端长按 2x 加速 + 全屏滑动手势（左右快进退 / 上下音量或亮度）
     let longPressTimer = null;
     let isTempBoosted = false;
     let touchStartPos = null;
-    let gestureMode = null; // null | "seek" | "vertical"
+    let gestureMode = null;
     let pendingSeekTime = null;
     let gestureHudTimer = null;
-    let currentBrightness = 1; // 1.0 = 最亮（无遮罩），0.2 = 最暗（0.8 黑色遮罩）
+    let currentBrightness = 1;
 
-    // 检测是否为 iOS / iPadOS（这些系统禁止网页脚本修改 video.volume，自动降级为调节画面亮度遮罩）
     const isAppleMobile =
       /iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -1458,16 +1548,12 @@
 
     function isGestureFullscreen() {
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-      return (
-        fsEl === playerWrap ||
-        document.body.classList.contains("pseudo-fullscreen")
-      );
+      return fsEl === playerWrap || document.body.classList.contains("pseudo-fullscreen");
     }
 
     function syncFullscreenUI() {
       const inGestureFs = isGestureFullscreen();
       playerWrap.classList.toggle("is-gesture-fs", inGestureFs);
-      // Chrome / Edge 下进入手势全屏时隐藏 <video> 原生全屏按钮，避免误触混淆
       if (inGestureFs) {
         player.setAttribute("controlsList", "nofullscreen");
       } else {
@@ -1481,9 +1567,7 @@
           await playerWrap.requestFullscreen();
           syncFullscreenUI();
           return;
-        } catch {
-          // 浏览器拒绝或不支持容器原生全屏时，降级为网页铺满全屏
-        }
+        } catch {}
       }
       document.body.classList.add("pseudo-fullscreen");
       syncFullscreenUI();
@@ -1493,15 +1577,11 @@
       if (document.fullscreenElement && document.exitFullscreen) {
         try {
           await document.exitFullscreen();
-        } catch {
-          // 忽略退出异常
-        }
+        } catch {}
       } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
         try {
           document.webkitExitFullscreen();
-        } catch {
-          // 忽略退出异常
-        }
+        } catch {}
       }
       document.body.classList.remove("pseudo-fullscreen");
       syncFullscreenUI();
@@ -1509,8 +1589,10 @@
 
     function handleFullscreenChange() {
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-      // 兼容 Safari 等不支持 controlsList 的浏览器：若处于手势全屏时触发了 <video> 原生全屏，直接退出全屏
-      if (fsEl === player && (playerWrap.classList.contains("is-gesture-fs") || document.body.classList.contains("pseudo-fullscreen"))) {
+      if (
+        fsEl === player &&
+        (playerWrap.classList.contains("is-gesture-fs") || document.body.classList.contains("pseudo-fullscreen"))
+      ) {
         exitGestureFullscreen();
         return;
       }
@@ -1555,9 +1637,7 @@
     }
 
     function hideGestureHud(delayMs = 500) {
-      if (gestureHudTimer) {
-        clearTimeout(gestureHudTimer);
-      }
+      if (gestureHudTimer) clearTimeout(gestureHudTimer);
       gestureHudTimer = setTimeout(() => {
         gestureHud.classList.remove("visible");
         gestureHudTimer = null;
@@ -1574,7 +1654,6 @@
     function startLongPress(e) {
       if (!player.src || e.touches.length !== 1) return;
       if (e.target && e.target.closest("#exitFsBtn")) return;
-
       const touch = e.touches[0];
       touchStartPos = {
         x: touch.clientX,
@@ -1602,25 +1681,14 @@
       const absDx = Math.abs(dx);
       const absDy = Math.abs(dy);
 
-      // 滑动超过阈值时自动取消长按计时
-      if (absDx > 15 || absDy > 15) {
-        cancelLongPressTimer();
-      }
-
-      // 若已进入长按 2x 倍速状态，不与滑动手势冲突
-      if (isTempBoosted) return;
-
-      // 仅在全屏模式下启用左右快进退 & 上下音量/亮度滑动手势
-      if (!isGestureFullscreen() || !player.src) return;
+      if (absDx > 15 || absDy > 15) cancelLongPressTimer();
+      if (isTempBoosted || !isGestureFullscreen() || !player.src) return;
 
       if (!gestureMode && (absDx > 18 || absDy > 18)) {
         gestureMode = absDx >= absDy ? "seek" : "vertical";
       }
-
       if (!gestureMode) return;
-      if (e.cancelable) {
-        e.preventDefault();
-      }
+      if (e.cancelable) e.preventDefault();
 
       if (gestureMode === "seek") {
         const width = playerWrap.clientWidth || window.innerWidth || 375;
@@ -1631,9 +1699,8 @@
         pendingSeekTime = targetTime;
 
         const signText = actualDelta >= 0 ? `快进 +${actualDelta}s` : `快退 ${actualDelta}s`;
-        const hasDuration = Number.isFinite(player.duration) && player.duration > 0;
-        const totalText = hasDuration ? ` / ${formatDuration(player.duration)}` : "";
-        const ratio = hasDuration ? targetTime / player.duration : null;
+        const totalText = Number.isFinite(player.duration) ? ` / ${formatDuration(player.duration)}` : "";
+        const ratio = Number.isFinite(player.duration) && player.duration > 0 ? targetTime / player.duration : null;
         showGestureHud(`${signText} · ${formatDuration(targetTime)}${totalText}`, 0, ratio);
       } else if (gestureMode === "vertical") {
         const height = playerWrap.clientHeight || window.innerHeight || 300;
@@ -1642,12 +1709,12 @@
         if (canAdjustVolume) {
           const nextVol = Math.min(1, Math.max(0, touchStartPos.vol + ratioDelta));
           player.volume = Number(nextVol.toFixed(2));
-          showGestureHud(`音量 ${Math.round(player.volume * 100)}%`);
+          showGestureHud(`音量 ${Math.round(player.volume * 100)}%`, 0, player.volume);
         } else {
           const nextBrightness = Math.min(1, Math.max(0.2, touchStartPos.brightness + ratioDelta));
           currentBrightness = Number(nextBrightness.toFixed(2));
           brightnessOverlay.style.opacity = String((1 - currentBrightness).toFixed(2));
-          showGestureHud(`画面亮度 ${Math.round(currentBrightness * 100)}%`);
+          showGestureHud(`画面亮度 ${Math.round(currentBrightness * 100)}%`, 0, currentBrightness);
         }
       }
     }
@@ -1660,9 +1727,7 @@
         isTempBoosted = false;
         player.playbackRate = currentRate;
         boostBadge.classList.remove("visible");
-        if (e && e.cancelable) {
-          e.preventDefault();
-        }
+        if (e && e.cancelable) e.preventDefault();
       }
 
       if (gestureMode) {
@@ -1672,24 +1737,33 @@
         hideGestureHud(500);
         gestureMode = null;
         pendingSeekTime = null;
-        if (e && e.cancelable) {
-          e.preventDefault();
-        }
+        if (e && e.cancelable) e.preventDefault();
       }
     }
 
-    // 拦截视频区域的长按系统菜单（下载视频、画中画等），防止干扰长按临时倍速与滑动手势
     playerWrap.addEventListener("contextmenu", (e) => e.preventDefault());
     player.addEventListener("contextmenu", (e) => e.preventDefault());
-
     playerWrap.addEventListener("touchstart", startLongPress, { passive: true });
     playerWrap.addEventListener("touchmove", handleTouchMove, { passive: false });
     playerWrap.addEventListener("touchend", stopLongPress);
     playerWrap.addEventListener("touchcancel", stopLongPress);
 
-    refreshBtn.addEventListener("click", loadVideos);
+    // 8. 拉取视频列表并渲染海报墙
+    async function loadVideos() {
+      try {
+        const res = await fetch("/api/videos");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        videoListData = data.videos || [];
+        catalogItems = buildCatalog(videoListData);
+        renderPosterWall();
+      } catch (err) {
+        posterGrid.innerHTML = "";
+        emptyState.textContent = `加载视频列表失败: ${err.message}`;
+        emptyState.classList.remove("hidden");
+      }
+    }
 
-    // 页面首次打开时自动拉取一次视频列表
     loadVideos();
   </script>
 </body>
