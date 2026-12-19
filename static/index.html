@@ -387,6 +387,112 @@
       max-height: 78vh;
     }
 
+    /* 手势全屏（原生全屏 + iPadOS 降级网页铺满全屏） */
+    body.pseudo-fullscreen {
+      overflow: hidden;
+    }
+
+    body.pseudo-fullscreen .player-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-height: none;
+      aspect-ratio: auto;
+      border: none;
+      border-radius: 0;
+      z-index: 9999;
+    }
+
+    .player-wrap:fullscreen {
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      aspect-ratio: auto;
+      border: none;
+      border-radius: 0;
+    }
+
+    .brightness-overlay {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .gesture-hud {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 17, 21, 0.86);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gesture-hud-bar {
+      display: none;
+      width: 180px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+    }
+
+    .gesture-hud-bar.visible {
+      display: block;
+    }
+
+    .gesture-hud-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .gesture-hud.visible {
+      opacity: 1;
+    }
+
+    .exit-fs-btn {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 17, 21, 0.78);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      z-index: 15;
+      backdrop-filter: blur(6px);
+    }
+
+    .player-wrap.is-gesture-fs .exit-fs-btn {
+      display: inline-flex;
+    }
+
     .player-wrap video {
       width: 100%;
       height: 100%;
@@ -635,6 +741,22 @@
         </div>
       </div>
 
+      <div id="brightnessOverlay" class="brightness-overlay"></div>
+      <div id="gestureHud" class="gesture-hud">
+        <div id="gestureHudText"></div>
+        <div id="gestureHudBar" class="gesture-hud-bar">
+          <div id="gestureHudFill" class="gesture-hud-fill"></div>
+        </div>
+      </div>
+      <button id="exitFsBtn" class="exit-fs-btn" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <polyline points="4 14 10 14 10 20" />
+          <polyline points="20 10 14 10 14 4" />
+          <line x1="14" y1="10" x2="21" y2="3" />
+          <line x1="3" y1="21" x2="10" y2="14" />
+        </svg>
+        <span>退出全屏</span>
+      </button>
       <div id="boostBadge" class="boost-badge">2x 倍速中</div>
       <video id="player" controls preload="metadata" playsinline></video>
     </div>
@@ -681,6 +803,16 @@
           </svg>
           <span>单集循环</span>
         </button>
+
+        <button id="gestureFsBtn" class="btn" type="button" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9" />
+            <polyline points="9 21 3 21 3 15" />
+            <line x1="21" y1="3" x2="14" y2="10" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+          <span>手势全屏</span>
+        </button>
       </div>
 
       <div id="speedPicker" class="speed-picker">
@@ -724,6 +856,13 @@
     const pipBtn = document.getElementById("pipBtn");
     const pipBtnText = document.getElementById("pipBtnText");
     const loopBtn = document.getElementById("loopBtn");
+    const gestureFsBtn = document.getElementById("gestureFsBtn");
+    const exitFsBtn = document.getElementById("exitFsBtn");
+    const brightnessOverlay = document.getElementById("brightnessOverlay");
+    const gestureHud = document.getElementById("gestureHud");
+    const gestureHudText = document.getElementById("gestureHudText");
+    const gestureHudBar = document.getElementById("gestureHudBar");
+    const gestureHudFill = document.getElementById("gestureHudFill");
     const speedPicker = document.getElementById("speedPicker");
     const speedToggleBtn = document.getElementById("speedToggleBtn");
     const speedToggleText = document.getElementById("speedToggleText");
@@ -827,6 +966,7 @@
       playPauseBtn.disabled = !enabled;
       forwardBtn.disabled = !enabled;
       pipBtn.disabled = !enabled || !document.pictureInPictureEnabled;
+      gestureFsBtn.disabled = !enabled;
     }
 
     // 切换播放倍速，高亮对应档位并更新主按钮文字
@@ -1171,11 +1311,13 @@
       } else if (e.code === "ArrowDown") {
         player.volume = Math.max(0, Number((player.volume - 0.1).toFixed(2)));
       } else if (e.key === "f" || e.key === "F") {
-        if (document.fullscreenElement) {
-          document.exitFullscreen();
+        if (isGestureFullscreen() || document.fullscreenElement || document.webkitFullscreenElement) {
+          exitGestureFullscreen();
         } else {
-          player.requestFullscreen?.();
+          enterGestureFullscreen();
         }
+      } else if (e.key === "Escape" && isGestureFullscreen()) {
+        exitGestureFullscreen();
       } else {
         handled = false;
       }
@@ -1186,15 +1328,150 @@
       }
     }, { capture: true });
 
-    // 8. 手机端长按临时加速：按住屏幕 350ms 后变为 2x，松手恢复原倍速
+    // 8. 手势全屏 + 手机端长按 2x 加速 + 全屏滑动手势（左右快进退 / 上下音量或亮度）
     let longPressTimer = null;
     let isTempBoosted = false;
     let touchStartPos = null;
+    let gestureMode = null; // null | "seek" | "vertical"
+    let pendingSeekTime = null;
+    let gestureHudTimer = null;
+    let currentBrightness = 1; // 1.0 = 最亮（无遮罩），0.2 = 最暗（0.8 黑色遮罩）
+
+    // 检测是否为 iOS / iPadOS（这些系统禁止网页脚本修改 video.volume，自动降级为调节画面亮度遮罩）
+    const isAppleMobile =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const canAdjustVolume = !isAppleMobile;
+
+    function isGestureFullscreen() {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      return (
+        fsEl === playerWrap ||
+        document.body.classList.contains("pseudo-fullscreen")
+      );
+    }
+
+    function syncFullscreenUI() {
+      const inGestureFs = isGestureFullscreen();
+      playerWrap.classList.toggle("is-gesture-fs", inGestureFs);
+      // Chrome / Edge 下进入手势全屏时隐藏 <video> 原生全屏按钮，避免误触混淆
+      if (inGestureFs) {
+        player.setAttribute("controlsList", "nofullscreen");
+      } else {
+        player.removeAttribute("controlsList");
+      }
+    }
+
+    async function enterGestureFullscreen() {
+      if (playerWrap.requestFullscreen) {
+        try {
+          await playerWrap.requestFullscreen();
+          syncFullscreenUI();
+          return;
+        } catch {
+          // 浏览器拒绝或不支持容器原生全屏时，降级为网页铺满全屏
+        }
+      }
+      document.body.classList.add("pseudo-fullscreen");
+      syncFullscreenUI();
+    }
+
+    async function exitGestureFullscreen() {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        try {
+          await document.exitFullscreen();
+        } catch {
+          // 忽略退出异常
+        }
+      } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        try {
+          document.webkitExitFullscreen();
+        } catch {
+          // 忽略退出异常
+        }
+      }
+      document.body.classList.remove("pseudo-fullscreen");
+      syncFullscreenUI();
+    }
+
+    function handleFullscreenChange() {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      // 兼容 Safari 等不支持 controlsList 的浏览器：若处于手势全屏时触发了 <video> 原生全屏，直接退出全屏
+      if (fsEl === player && (playerWrap.classList.contains("is-gesture-fs") || document.body.classList.contains("pseudo-fullscreen"))) {
+        exitGestureFullscreen();
+        return;
+      }
+      syncFullscreenUI();
+    }
+
+    gestureFsBtn.addEventListener("click", () => {
+      if (isGestureFullscreen()) {
+        exitGestureFullscreen();
+      } else {
+        enterGestureFullscreen();
+      }
+    });
+
+    exitFsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      exitGestureFullscreen();
+    });
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+
+    function showGestureHud(text, autoHideMs = 0, progressRatio = null) {
+      if (gestureHudTimer) {
+        clearTimeout(gestureHudTimer);
+        gestureHudTimer = null;
+      }
+      gestureHudText.textContent = text;
+      if (progressRatio !== null && Number.isFinite(progressRatio)) {
+        const pct = Math.min(100, Math.max(0, progressRatio * 100));
+        gestureHudFill.style.width = `${pct.toFixed(2)}%`;
+        gestureHudBar.classList.add("visible");
+      } else {
+        gestureHudBar.classList.remove("visible");
+      }
+      gestureHud.classList.add("visible");
+      if (autoHideMs > 0) {
+        gestureHudTimer = setTimeout(() => {
+          gestureHud.classList.remove("visible");
+        }, autoHideMs);
+      }
+    }
+
+    function hideGestureHud(delayMs = 500) {
+      if (gestureHudTimer) {
+        clearTimeout(gestureHudTimer);
+      }
+      gestureHudTimer = setTimeout(() => {
+        gestureHud.classList.remove("visible");
+        gestureHudTimer = null;
+      }, delayMs);
+    }
+
+    function cancelLongPressTimer() {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    }
 
     function startLongPress(e) {
       if (!player.src || e.touches.length !== 1) return;
+      if (e.target && e.target.closest("#exitFsBtn")) return;
+
       const touch = e.touches[0];
-      touchStartPos = { x: touch.clientX, y: touch.clientY };
+      touchStartPos = {
+        x: touch.clientX,
+        y: touch.clientY,
+        time: player.currentTime,
+        vol: player.volume,
+        brightness: currentBrightness,
+      };
+      gestureMode = null;
+      pendingSeekTime = null;
 
       longPressTimer = setTimeout(() => {
         isTempBoosted = true;
@@ -1204,12 +1481,68 @@
       }, LONG_PRESS_MS);
     }
 
-    function stopLongPress(e) {
-      if (longPressTimer) {
-        clearTimeout(longPressTimer);
-        longPressTimer = null;
+    function handleTouchMove(e) {
+      if (!touchStartPos || !e.touches.length) return;
+      const touch = e.touches[0];
+      const dx = touch.clientX - touchStartPos.x;
+      const dy = touch.clientY - touchStartPos.y;
+      const absDx = Math.abs(dx);
+      const absDy = Math.abs(dy);
+
+      // 滑动超过阈值时自动取消长按计时
+      if (absDx > 15 || absDy > 15) {
+        cancelLongPressTimer();
       }
+
+      // 若已进入长按 2x 倍速状态，不与滑动手势冲突
+      if (isTempBoosted) return;
+
+      // 仅在全屏模式下启用左右快进退 & 上下音量/亮度滑动手势
+      if (!isGestureFullscreen() || !player.src) return;
+
+      if (!gestureMode && (absDx > 18 || absDy > 18)) {
+        gestureMode = absDx >= absDy ? "seek" : "vertical";
+      }
+
+      if (!gestureMode) return;
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+
+      if (gestureMode === "seek") {
+        const width = playerWrap.clientWidth || window.innerWidth || 375;
+        const deltaSec = Math.round((dx / width) * 120);
+        const duration = Number.isFinite(player.duration) ? player.duration : Infinity;
+        const targetTime = Math.min(duration, Math.max(0, touchStartPos.time + deltaSec));
+        const actualDelta = Math.round(targetTime - touchStartPos.time);
+        pendingSeekTime = targetTime;
+
+        const signText = actualDelta >= 0 ? `快进 +${actualDelta}s` : `快退 ${actualDelta}s`;
+        const hasDuration = Number.isFinite(player.duration) && player.duration > 0;
+        const totalText = hasDuration ? ` / ${formatDuration(player.duration)}` : "";
+        const ratio = hasDuration ? targetTime / player.duration : null;
+        showGestureHud(`${signText} · ${formatDuration(targetTime)}${totalText}`, 0, ratio);
+      } else if (gestureMode === "vertical") {
+        const height = playerWrap.clientHeight || window.innerHeight || 300;
+        const ratioDelta = -dy / (height * 0.6);
+
+        if (canAdjustVolume) {
+          const nextVol = Math.min(1, Math.max(0, touchStartPos.vol + ratioDelta));
+          player.volume = Number(nextVol.toFixed(2));
+          showGestureHud(`音量 ${Math.round(player.volume * 100)}%`);
+        } else {
+          const nextBrightness = Math.min(1, Math.max(0.2, touchStartPos.brightness + ratioDelta));
+          currentBrightness = Number(nextBrightness.toFixed(2));
+          brightnessOverlay.style.opacity = String((1 - currentBrightness).toFixed(2));
+          showGestureHud(`画面亮度 ${Math.round(currentBrightness * 100)}%`);
+        }
+      }
+    }
+
+    function stopLongPress(e) {
+      cancelLongPressTimer();
       touchStartPos = null;
+
       if (isTempBoosted) {
         isTempBoosted = false;
         player.playbackRate = currentRate;
@@ -1218,21 +1551,26 @@
           e.preventDefault();
         }
       }
+
+      if (gestureMode) {
+        if (gestureMode === "seek" && pendingSeekTime !== null) {
+          player.currentTime = pendingSeekTime;
+        }
+        hideGestureHud(500);
+        gestureMode = null;
+        pendingSeekTime = null;
+        if (e && e.cancelable) {
+          e.preventDefault();
+        }
+      }
     }
 
-    // 拦截视频区域的长按系统菜单（下载视频、画中画等），防止干扰长按临时倍速
+    // 拦截视频区域的长按系统菜单（下载视频、画中画等），防止干扰长按临时倍速与滑动手势
     playerWrap.addEventListener("contextmenu", (e) => e.preventDefault());
     player.addEventListener("contextmenu", (e) => e.preventDefault());
 
     playerWrap.addEventListener("touchstart", startLongPress, { passive: true });
-    playerWrap.addEventListener("touchmove", (e) => {
-      if (!touchStartPos || !e.touches.length) return;
-      const dx = Math.abs(e.touches[0].clientX - touchStartPos.x);
-      const dy = Math.abs(e.touches[0].clientY - touchStartPos.y);
-      if (dx > 15 || dy > 15) {
-        stopLongPress();
-      }
-    }, { passive: true });
+    playerWrap.addEventListener("touchmove", handleTouchMove, { passive: false });
     playerWrap.addEventListener("touchend", stopLongPress);
     playerWrap.addEventListener("touchcancel", stopLongPress);
 
