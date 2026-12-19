@@ -702,6 +702,18 @@
       color: #fff;
     }
 
+    .episode-btn.named {
+      width: auto;
+      padding: 0 12px;
+      grid-column: span 2;
+      font-size: 13px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      justify-content: flex-start;
+    }
+
     .episode-btn.has-progress::after {
       content: "";
       position: absolute;
@@ -954,6 +966,9 @@
     const LONG_PRESS_MS = 350;
     const LONG_PRESS_RATE = 2;
     const SEASON_RE = /^(s\d+|season\s*\d+|第.{1,4}季)$/i;
+    const MOVIE_DIR_RE = /(电影|合集|\bmovies?\b|\bfilms?\b)/i;
+    const SERIES_DIR_RE = /(剧集|电视剧|动漫|纪录片|\btv\s+shows?\b|\btv\s+series\b|\btv\b|\bseries\b|\bdocumentar(?:y|ies)\b)/i;
+    const EPISODE_NAME_RE = /(s\d{1,2}e\d{1,3}|\bep?\s?\d{1,3}\b|第\s*\d{1,3}\s*[集话回]|^\d{1,3}$)/i;
 
     // 自动渐变封面配色库（暗色电影质感）
     const GRADIENTS = [
@@ -1019,22 +1034,31 @@
       const folderGroups = new Map();
       const movies = [];
 
+      const makeMovieCard = (video, sourceLabel, fallbackCover = "") => ({
+        id: `movie:${video.filename}`,
+        type: "movie",
+        title: video.name,
+        sourceLabel: sourceLabel || "未分类",
+        coverUrl: video.cover_url || fallbackCover,
+        videos: [video],
+        seasons: new Map(),
+      });
+
       videos.forEach((video) => {
         const folderPath = (video.folder || "").trim();
         if (!folderPath) {
-          movies.push({
-            id: `movie:${video.filename}`,
-            type: "movie",
-            title: video.name,
-            sourceLabel: "未分类",
-            coverUrl: video.cover_url || "",
-            videos: [video],
-            seasons: new Map(),
-          });
+          movies.push(makeMovieCard(video, "未分类"));
           return;
         }
 
         const parts = folderPath.split("/").filter(Boolean);
+        // 规则 1：任意一级目录命中「电影 / movie / movies / film / films / 合集」，一律拆分为独立电影卡片
+        const isMovieDir = parts.some((part) => MOVIE_DIR_RE.test(part));
+        if (isMovieDir) {
+          movies.push(makeMovieCard(video, folderPath));
+          return;
+        }
+
         const lastPart = parts[parts.length - 1];
         const hasSeasonFolder = SEASON_RE.test(lastPart) && parts.length >= 2;
         const seriesPath = hasSeasonFolder ? parts.slice(0, -1).join("/") : folderPath;
@@ -1047,7 +1071,9 @@
             title: seriesParts[seriesParts.length - 1],
             sourceLabel: seriesParts.length > 1 ? seriesParts.slice(0, -1).join(" / ") : "",
             coverUrl: "",
+            hasSeriesDir: seriesParts.some((part) => SERIES_DIR_RE.test(part)),
             hasSeasonFolder: false,
+            hasEpisodeName: false,
             videos: [],
             seasons: new Map(),
           });
@@ -1055,6 +1081,7 @@
 
         const group = folderGroups.get(seriesPath);
         if (hasSeasonFolder) group.hasSeasonFolder = true;
+        if (EPISODE_NAME_RE.test(video.name.trim())) group.hasEpisodeName = true;
         if (!group.coverUrl && video.cover_url) group.coverUrl = video.cover_url;
         group.videos.push(video);
 
@@ -1066,18 +1093,12 @@
 
       const items = [...movies];
       folderGroups.forEach((group) => {
-        if (group.videos.length === 1 && !group.hasSeasonFolder) {
-          const v = group.videos[0];
-          items.push({
-            id: `movie:${v.filename}`,
-            type: "movie",
-            title: v.name,
-            sourceLabel: group.seriesPath,
-            coverUrl: v.cover_url || group.coverUrl,
-            videos: [v],
-            seasons: new Map(),
-          });
-        } else {
+        // 规则 2：仅当满足剧集目录关键词、含季子目录、或文件名符合剧集编号格式时归为「剧集」
+        const isSeries =
+          (group.hasSeriesDir || group.hasSeasonFolder || group.hasEpisodeName) &&
+          (group.videos.length > 1 || group.hasSeasonFolder || group.hasEpisodeName);
+
+        if (isSeries) {
           items.push({
             id: `series:${group.seriesPath}`,
             type: "series",
@@ -1086,6 +1107,11 @@
             coverUrl: group.coverUrl,
             videos: group.videos,
             seasons: group.seasons,
+          });
+        } else {
+          // 其余非剧集特征的文件夹，默认各自作为独立电影卡片展示
+          group.videos.forEach((v) => {
+            items.push(makeMovieCard(v, group.seriesPath, group.coverUrl));
           });
         }
       });
@@ -1281,6 +1307,7 @@
       episodeGrid.innerHTML = "";
       if (!currentCard || currentCard.type !== "series") return;
       const eps = currentCard.seasons.get(currentSeasonKey) || [];
+      const allNumbered = eps.every((v) => EPISODE_NAME_RE.test(v.name.trim()));
 
       eps.forEach((video, idx) => {
         const btn = document.createElement("button");
@@ -1288,7 +1315,12 @@
         btn.className = "episode-btn";
         btn.dataset.filename = video.filename;
         btn.title = video.name;
-        btn.textContent = String(idx + 1).padStart(2, "0");
+        if (allNumbered) {
+          btn.textContent = String(idx + 1).padStart(2, "0");
+        } else {
+          btn.classList.add("named");
+          btn.textContent = video.name;
+        }
         if (video.filename === currentFilename) {
           btn.classList.add("active");
           episodePanelSubtitle.textContent = `当前：${video.name}`;
