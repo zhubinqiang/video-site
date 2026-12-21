@@ -181,6 +181,112 @@
       gap: 20px;
     }
 
+    /* 紧凑列表视图 */
+    .poster-grid.list-view {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .list-row {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .list-row:hover {
+      background: var(--panel-hover);
+      border-color: rgba(59, 130, 246, 0.55);
+    }
+
+    .list-thumb {
+      width: 48px;
+      height: 72px;
+      border-radius: 7px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .list-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .list-thumb-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .list-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .list-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.35;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .list-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .list-type-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 1px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .list-progress {
+      font-size: 12px;
+      font-weight: 600;
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .poster-card {
       background: transparent;
       border: none;
@@ -785,6 +891,17 @@
           </svg>
           <input id="searchInput" class="search-input" type="search" placeholder="搜索电影或剧集..." autocomplete="off" />
         </div>
+        <button id="viewToggleBtn" class="btn" type="button" title="切换海报墙/列表视图">
+          <svg id="viewToggleIcon" class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6" />
+            <line x1="8" y1="12" x2="21" y2="12" />
+            <line x1="8" y1="18" x2="21" y2="18" />
+            <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
+            <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
+            <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span id="viewToggleText">列表</span>
+        </button>
         <button id="refreshBtn" class="btn" type="button" title="刷新视频列表">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <polyline points="23 4 23 10 17 10" />
@@ -931,6 +1048,9 @@
     const emptyState = document.getElementById("emptyState");
     const filterTabs = Array.from(document.querySelectorAll(".filter-tab"));
     const searchInput = document.getElementById("searchInput");
+    const viewToggleBtn = document.getElementById("viewToggleBtn");
+    const viewToggleIcon = document.getElementById("viewToggleIcon");
+    const viewToggleText = document.getElementById("viewToggleText");
     const refreshBtn = document.getElementById("refreshBtn");
     const backHomeBtn = document.getElementById("backHomeBtn");
     const nowPlayingEl = document.getElementById("nowPlaying");
@@ -963,6 +1083,7 @@
     const episodeGrid = document.getElementById("episodeGrid");
 
     const PROGRESS_PREFIX = "video_progress:";
+    const VIEW_MODE_KEY = "video_site_view_mode";
     const LONG_PRESS_MS = 350;
     const LONG_PRESS_RATE = 2;
     const SEASON_RE = /^(s\d+|season\s*\d+|第.{1,4}季)$/i;
@@ -983,6 +1104,13 @@
     let videoListData = [];
     let catalogItems = [];     // 归类后的电影与剧集卡片列表
     let activeFilter = "all";  // all | movie | series
+    let activeViewMode = (() => {
+      try {
+        return localStorage.getItem(VIEW_MODE_KEY) === "list" ? "list" : "poster";
+      } catch {
+        return "poster";
+      }
+    })();
     let currentCard = null;    // 当前打开的电影或剧集卡片
     let currentSeasonKey = null;
     let currentFilename = null;
@@ -1199,6 +1327,114 @@
       return cover;
     }
 
+    function syncViewToggleUI() {
+      if (activeViewMode === "list") {
+        viewToggleText.textContent = "海报墙";
+        viewToggleBtn.title = "切换为海报墙视图";
+        viewToggleIcon.innerHTML = `
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        `;
+      } else {
+        viewToggleText.textContent = "列表";
+        viewToggleBtn.title = "切换为列表视图";
+        viewToggleIcon.innerHTML = `
+          <line x1="8" y1="6" x2="21" y2="6" />
+          <line x1="8" y1="12" x2="21" y2="12" />
+          <line x1="8" y1="18" x2="21" y2="18" />
+          <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
+          <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
+          <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
+        `;
+      }
+    }
+
+    function getCardTypeLabel(card) {
+      if (card.type === "series") {
+        return card.seasons.size > 1
+          ? `剧集 · ${card.seasons.size}季 · ${card.videos.length}集`
+          : `剧集 · ${card.videos.length}集`;
+      }
+      return "电影";
+    }
+
+    function createListRowEl(card) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "list-row";
+
+      const thumb = document.createElement("div");
+      thumb.className = "list-thumb";
+
+      const buildThumbFallback = () => {
+        const fb = document.createElement("div");
+        fb.className = "list-thumb-fallback";
+        fb.style.background = getGradientForTitle(card.title);
+        fb.innerHTML =
+          card.type === "series"
+            ? `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" /><line x1="8" y1="20" x2="16" y2="20" /></svg>`
+            : `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,4 20,12 7,20" fill="currentColor" stroke="none" /></svg>`;
+        return fb;
+      };
+
+      if (card.coverUrl) {
+        const img = document.createElement("img");
+        img.src = card.coverUrl;
+        img.alt = card.title;
+        img.loading = "lazy";
+        img.onerror = () => img.replaceWith(buildThumbFallback());
+        thumb.appendChild(img);
+      } else {
+        thumb.appendChild(buildThumbFallback());
+      }
+
+      const info = document.createElement("div");
+      info.className = "list-info";
+
+      const title = document.createElement("div");
+      title.className = "list-title";
+      title.textContent = card.title;
+
+      const metaRow = document.createElement("div");
+      metaRow.className = "list-meta-row";
+
+      const typeBadge = document.createElement("span");
+      typeBadge.className = "list-type-badge";
+      typeBadge.textContent = getCardTypeLabel(card);
+      metaRow.appendChild(typeBadge);
+
+      if (card.sourceLabel) {
+        const src = document.createElement("span");
+        src.textContent = card.sourceLabel;
+        metaRow.appendChild(src);
+      }
+
+      info.appendChild(title);
+      info.appendChild(metaRow);
+
+      btn.appendChild(thumb);
+      btn.appendChild(info);
+
+      const resume = getResumeInfo(card);
+      if (resume) {
+        const progressEl = document.createElement("span");
+        progressEl.className = "list-progress";
+        if (card.type === "movie") {
+          progressEl.textContent = `上次看到 ${formatDuration(resume.seconds)}`;
+        } else {
+          const epNum = String(resume.epIndex + 1).padStart(2, "0");
+          const sPrefix = card.seasons.size > 1 ? resume.seasonKey : "";
+          progressEl.textContent = `继续 ${sPrefix}E${epNum}`;
+        }
+        btn.appendChild(progressEl);
+      }
+
+      btn.addEventListener("click", () => openCard(card));
+      return btn;
+    }
+
     function renderPosterWall() {
       const q = searchInput.value.trim().toLowerCase();
       const filtered = catalogItems.filter((card) => {
@@ -1212,6 +1448,9 @@
       });
 
       posterGrid.innerHTML = "";
+      posterGrid.classList.toggle("list-view", activeViewMode === "list");
+      syncViewToggleUI();
+
       if (catalogItems.length === 0) {
         emptyState.innerHTML = `暂无 .mp4 视频。<br />请将视频放入 <code>videos/</code> 文件夹或配置 <code>extra_dirs.txt</code>，然后点击「刷新」。`;
         emptyState.classList.remove("hidden");
@@ -1226,6 +1465,11 @@
 
       emptyState.classList.add("hidden");
       filtered.forEach((card) => {
+        if (activeViewMode === "list") {
+          posterGrid.appendChild(createListRowEl(card));
+          return;
+        }
+
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "poster-card";
@@ -1245,6 +1489,16 @@
         posterGrid.appendChild(btn);
       });
     }
+
+    viewToggleBtn.addEventListener("click", () => {
+      activeViewMode = activeViewMode === "list" ? "poster" : "list";
+      try {
+        localStorage.setItem(VIEW_MODE_KEY, activeViewMode);
+      } catch {
+        // 忽略存储限制
+      }
+      renderPosterWall();
+    });
 
     // 3. 打开电影或剧集进入播放视图
     function openCard(card) {
